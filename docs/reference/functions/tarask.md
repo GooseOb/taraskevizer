@@ -7,7 +7,7 @@ title: "tarask"
 
 > **tarask**(`text`, `config?`): `string`
 
-Defined in: [index.ts:43](https://github.com/GooseOb/taraskevizer/blob/a8c6b9dd30a74667eb70413c429320462eb3ce67/src/index.ts#L43)
+Defined in: [index.ts:43](https://github.com/GooseOb/taraskevizer/blob/8170b0bed0c370706a7352b101cb4dc8edacb008/src/index.ts#L43)
 
 Convert academic orthography to classical (Taraskievica).
 

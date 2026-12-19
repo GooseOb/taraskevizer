@@ -20,10 +20,18 @@ fn build_batched_dict_matcher(
     CompiledDict::new_batched_preparsed(raw, templates)
 }
 
-static WORD_LIST: std::sync::LazyLock<CompiledDict> =
-    std::sync::LazyLock::new(|| build_batched_dict_matcher(WORD_LIST_ENTRIES, WORD_LIST_TEMPLATES));
-static PHONETIC: std::sync::LazyLock<CompiledDict> =
-    std::sync::LazyLock::new(|| build_batched_dict_matcher(PHONETIC_ENTRIES, PHONETIC_TEMPLATES));
+// `LazyLock` is only stable since Rust 1.80; the crate declares MSRV 1.73,
+// so use `OnceLock` (stable since 1.70) with explicit initialization.
+static WORD_LIST: std::sync::OnceLock<CompiledDict> = std::sync::OnceLock::new();
+static PHONETIC: std::sync::OnceLock<CompiledDict> = std::sync::OnceLock::new();
+
+pub(crate) fn word_list() -> &'static CompiledDict {
+    WORD_LIST.get_or_init(|| build_batched_dict_matcher(WORD_LIST_ENTRIES, WORD_LIST_TEMPLATES))
+}
+
+pub(crate) fn phonetic() -> &'static CompiledDict {
+    PHONETIC.get_or_init(|| build_batched_dict_matcher(PHONETIC_ENTRIES, PHONETIC_TEMPLATES))
+}
 
 /// One working word: either a byte range into the backing buffer (no
 /// allocation) or an owned replacement for words changed by
@@ -41,6 +49,7 @@ pub enum TextWord {
 impl TextWord {
     /// Resolve to `&str` via the backing buffer (`buf` is `ctx.text`, or the
     /// local `conv`/`word` string at the caps-escape call site).
+    #[must_use]
     pub fn as_str<'x>(&'x self, buf: &'x str) -> &'x str {
         match self {
             TextWord::Span(s, e) => &buf[*s as usize..*e as usize],
@@ -50,6 +59,7 @@ impl TextWord {
 }
 
 /// `words.join(" ")` over resolved spans (single exact-sized allocation).
+#[must_use]
 pub fn join_text_words(words: &[TextWord], buf: &str) -> String {
     let mut len = 0usize;
     for (i, w) in words.iter().enumerate() {
@@ -76,6 +86,7 @@ pub fn join_text_words(words: &[TextWord], buf: &str) -> String {
 /// (and multi-gigabyte direct inputs are out of scope), so the `as u32`
 /// casts below cannot truncate in practice; the `debug_assert`s pin that.
 #[allow(clippy::cast_possible_truncation)]
+#[must_use]
 pub fn split_text_words(buf: &str) -> Vec<TextWord> {
     // Exact reserve via SIMD space count: `split(' ')` yields spaces + 1.
     let n = memchr::memchr_iter(b' ', buf.as_bytes()).count() + 1;
@@ -105,6 +116,7 @@ pub struct PipelineContext<'a> {
 }
 
 impl<'a> PipelineContext<'a> {
+    #[must_use]
     pub fn new(text: &str, cfg: &'a TaraskConfig) -> Self {
         Self {
             text: text.to_string(),
@@ -118,6 +130,7 @@ impl<'a> PipelineContext<'a> {
     }
 }
 
+#[must_use]
 pub fn run_alphabetic(text: &str, cfg: &TaraskConfig) -> String {
     let mut ctx = PipelineContext::new(text, cfg);
     step_trim(&mut ctx);
@@ -179,6 +192,7 @@ pub fn run_tarask(text: &str, cfg: &TaraskConfig) -> String {
     run_base_pipeline(text, cfg, step_taraskevize)
 }
 
+#[must_use]
 pub fn run_phonetic(text: &str, cfg: &TaraskConfig) -> String {
     run_base_pipeline(text, cfg, |ctx| {
         step_phonetize(ctx);

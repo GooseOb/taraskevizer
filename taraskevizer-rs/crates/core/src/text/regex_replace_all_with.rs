@@ -2,7 +2,7 @@
 //! output buffer instead of returning an intermediate `String`.
 
 use std::collections::HashMap;
-use std::sync::{Arc, LazyLock, Mutex};
+use std::sync::{Arc, Mutex, OnceLock};
 
 /// Compile a `regex` pattern once and reuse it across all calls.
 ///
@@ -13,9 +13,11 @@ use std::sync::{Arc, LazyLock, Mutex};
 /// each distinct pattern a single time for the whole process and returns a
 /// cheaply-cloneable `Arc` handle.
 fn compiled_regex(pattern: &str) -> Arc<regex::Regex> {
-    static CACHE: LazyLock<Mutex<HashMap<String, Arc<regex::Regex>>>> =
-        LazyLock::new(|| Mutex::new(HashMap::new()));
-    let mut cache = CACHE.lock().unwrap();
+    static CACHE: OnceLock<Mutex<HashMap<String, Arc<regex::Regex>>>> = OnceLock::new();
+    let mut cache = CACHE
+        .get_or_init(|| Mutex::new(HashMap::new()))
+        .lock()
+        .unwrap();
     if let Some(re) = cache.get(pattern) {
         return Arc::clone(re);
     }

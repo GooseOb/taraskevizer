@@ -158,6 +158,7 @@ impl CompiledDict {
     /// tests that only have raw strings). Parses those strings once here;
     /// the built-in dictionaries use [`Self::new_batched_preparsed`] instead,
     /// which has zero runtime parsing.
+    #[must_use]
     pub fn new_batched_str(batches: &[&[(&str, &str)]]) -> Self {
         let owned: Vec<Vec<DictEntry>> = batches
             .iter()
@@ -176,6 +177,7 @@ impl CompiledDict {
     /// Batched dictionary from owned entry batches (JSON `{p, r}[][]`).
     /// Same contract as [`Self::new_batched_str`]. This is the only path that
     /// parses replacement strings out of runtime data.
+    #[must_use]
     pub fn new_batched_entries(batches: &[Vec<DictEntry>]) -> Self {
         let prepared: Vec<Vec<PreparedEntry>> = batches
             .iter()
@@ -245,6 +247,7 @@ impl CompiledDict {
     /// Apply batches in order: each single-pass batch traverses once, then
     /// the sequential tail runs per-entry. Short-circuits non-matching
     /// batches/passes like the old loop did.
+    #[must_use]
     pub fn replace_all(&self, text: &str) -> String {
         self.replace_all_cow(text).into_owned()
     }
@@ -252,6 +255,11 @@ impl CompiledDict {
     /// Borrowed when the whole dictionary is a no-op (no allocation, not
     /// even the historical initial `text.to_string()`); owned otherwise.
     /// Intermediate batches reuse one buffer instead of cloning per batch.
+    ///
+    /// # Panics
+    ///
+    /// Panics if an internal output buffer that was just set cannot be
+    /// borrowed (an internal invariant violation).
     pub fn replace_all_cow<'t>(&self, text: &'t str) -> Cow<'t, str> {
         // `buf` is `None` until the first actual change; `cur` borrows either
         // `text` or `buf`. This keeps the common no-match case at zero
@@ -301,11 +309,13 @@ impl CompiledDict {
         buf.map_or_else(|| Cow::Borrowed(text), Cow::Owned)
     }
 
+    #[must_use]
     pub fn has_entries(&self) -> bool {
         !self.single_pass.is_empty() || !self.sequential.is_empty()
     }
 
     /// Number of single-pass batches (excludes the sequential tail).
+    #[must_use]
     pub fn batch_count(&self) -> usize {
         self.single_pass.len()
     }

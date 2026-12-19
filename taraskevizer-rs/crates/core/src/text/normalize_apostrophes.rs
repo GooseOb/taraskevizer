@@ -30,10 +30,10 @@ pub(crate) fn normalize_apostrophes(text: &str) -> String {
             continue;
         };
         // Lookahead `(?=\S)`: end-of-string or whitespace blocks the change.
-        let replace = match text[i + qlen..].chars().next() {
-            None => false,
-            Some(c) => !c.is_whitespace(),
-        };
+        let replace = text[i + qlen..]
+            .chars()
+            .next()
+            .is_some_and(|c| !c.is_whitespace());
         if replace {
             out.push_str(&text[flush_from..i]);
             out.push('ʼ');

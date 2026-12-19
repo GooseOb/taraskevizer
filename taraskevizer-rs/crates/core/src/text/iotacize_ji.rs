@@ -24,6 +24,7 @@ fn is_vowel_ji(c: char) -> bool {
 /// `р([аыу]|а[мхйў]|амі|) |рад|рбіс|рмас|рха|рыс |скарк|скарак|скра|`
 /// `скравец|скрачк|ста |с[нт]ась?ц|сь?ці[нк]|та[р ]|тры|`
 /// `х(ны[хя]?|ную|на[яей])?|ць?він|шыяс`
+#[allow(clippy::too_many_lines)]
 pub(crate) fn matches_iwords(s: &str) -> bool {
     // `́` (U+0301) alone matches.
     if s.starts_with('́') {
@@ -196,6 +197,7 @@ pub(crate) fn matches_iwords(s: &str) -> bool {
 /// engine): e.g. `скра` wins over `скравец`, bare `х` loses to `хны…`.
 /// Needed where the match is consumed, not just tested (IA-words capture).
 /// `None` ⟺ [`matches_iwords`] is false.
+#[allow(clippy::too_many_lines)]
 pub(crate) fn match_iwords_len(s: &str) -> Option<usize> {
     // Pattern order; mutually-exclusive neighbors make most positions
     // order-insensitive, but prefix pairs (скра|скравец, каў|каўк,
@@ -627,6 +629,7 @@ mod tests {
     }
 
     #[test]
+    #[allow(clippy::too_many_lines)]
     fn matches_fancy_regex() {
         let inputs = [
             "",

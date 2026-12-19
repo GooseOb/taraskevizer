@@ -3,6 +3,7 @@
 /// Returns the collapsed text plus one borrowed slice per run, in order.
 /// The slices borrow `src`, so the caller must keep it alive until
 /// [`restore_whitespaces`] has run.
+#[must_use]
 pub fn collapse_whitespaces(src: &str) -> (String, Vec<&str>) {
     // Pre-size the runs vector to skip the early reallocs (a chunk holds far
     // more than a handful of runs; the growth beyond this stays amortized).
@@ -35,6 +36,7 @@ pub fn collapse_whitespaces(src: &str) -> (String, Vec<&str>) {
 ///
 /// A `' '` with no remaining run (possible only if an intermediate step
 /// introduced spaces) is kept as-is.
+#[must_use]
 pub fn restore_whitespaces(collapsed: &str, spaces: &[&str]) -> String {
     let extra: usize = spaces.iter().map(|s| s.len().saturating_sub(1)).sum();
     let mut result = String::with_capacity(collapsed.len() + extra);

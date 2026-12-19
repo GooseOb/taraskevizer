@@ -64,6 +64,7 @@ fn highlight_wrappers() -> Wrappers {
 // JS: test/cases/taraskevization.ts → change
 
 #[test]
+#[allow(clippy::too_many_lines)]
 fn test_taraskevization_change() {
     let cfg = default_cfg();
     let cases: &[(&str, &str)] = &[
@@ -538,6 +539,8 @@ fn test_phonetization() {
 // JS: test/cases/arabic.ts + test/cases/alphabet-conversion.ts → arabic
 
 #[test]
+// Exact non-NFC expected output: the converter emits this codepoint order.
+#[allow(clippy::unicode_not_nfc)]
 fn test_arabic_conversion() {
     let cfg = TaraskConfig {
         abc: Alphabet::Arabic,

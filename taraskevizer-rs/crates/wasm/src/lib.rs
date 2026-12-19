@@ -267,8 +267,8 @@ impl WasmConfig {
     /// # Errors
     ///
     /// Returns an error for unknown alphabet names.
-    fn set_abc(&mut self, value: String) -> Result<(), ConfigError> {
-        self.inner.abc = parse_abc(&value)?;
+    fn set_abc(&mut self, value: &str) -> Result<(), ConfigError> {
+        self.inner.abc = parse_abc(value)?;
         Ok(())
     }
 
@@ -288,8 +288,8 @@ impl WasmConfig {
     /// # Errors
     ///
     /// Returns an error for unknown mode names.
-    fn set_j(&mut self, value: String) -> Result<(), ConfigError> {
-        self.inner.j = parse_j(&value)?;
+    fn set_j(&mut self, value: &str) -> Result<(), ConfigError> {
+        self.inner.j = parse_j(value)?;
         Ok(())
     }
 
@@ -308,8 +308,8 @@ impl WasmConfig {
     /// # Errors
     ///
     /// Returns an error for unknown wrapper names.
-    fn set_wrappers(&mut self, value: String) -> Result<(), ConfigError> {
-        let kind = parse_wrappers(&value)?;
+    fn set_wrappers(&mut self, value: &str) -> Result<(), ConfigError> {
+        let kind = parse_wrappers(value)?;
         self.wrappers_kind = kind;
         kind.apply_to(&mut self.inner);
         Ok(())
@@ -336,8 +336,8 @@ impl WasmConfig {
     /// # Errors
     ///
     /// Returns an error for unknown variation names.
-    fn set_variations(&mut self, value: String) -> Result<(), ConfigError> {
-        self.inner.variations = parse_variations(&value)?;
+    fn set_variations(&mut self, value: &str) -> Result<(), ConfigError> {
+        self.inner.variations = parse_variations(value)?;
         Ok(())
     }
 
@@ -461,8 +461,8 @@ fn resolve_config(config: &JsValue) -> Result<CoreConfig, JsError> {
 /// Returns an error (throws in JS) when `config` is a plain object with
 /// invalid option values.
 #[wasm_bindgen(js_name = tarask)]
-pub fn tarask_js(text: &str, config: JsValue) -> Result<String, JsError> {
-    let cfg = resolve_config(&config)?;
+pub fn tarask_js(text: &str, config: &JsValue) -> Result<String, JsError> {
+    let cfg = resolve_config(config)?;
     Ok(taraskevizer::tarask(text, &cfg))
 }
 
@@ -475,8 +475,8 @@ pub fn tarask_js(text: &str, config: JsValue) -> Result<String, JsError> {
 /// Returns an error (throws in JS) when `config` is a plain object with
 /// invalid option values.
 #[wasm_bindgen(js_name = alphabetic)]
-pub fn alphabetic_js(text: &str, config: JsValue) -> Result<String, JsError> {
-    let cfg = resolve_config(&config)?;
+pub fn alphabetic_js(text: &str, config: &JsValue) -> Result<String, JsError> {
+    let cfg = resolve_config(config)?;
     Ok(taraskevizer::alphabetic(text, &cfg))
 }
 
@@ -489,8 +489,8 @@ pub fn alphabetic_js(text: &str, config: JsValue) -> Result<String, JsError> {
 /// Returns an error (throws in JS) when `config` is a plain object with
 /// invalid option values.
 #[wasm_bindgen(js_name = phonetic)]
-pub fn phonetic_js(text: &str, config: JsValue) -> Result<String, JsError> {
-    let cfg = resolve_config(&config)?;
+pub fn phonetic_js(text: &str, config: &JsValue) -> Result<String, JsError> {
+    let cfg = resolve_config(config)?;
     Ok(taraskevizer::phonetic(text, &cfg))
 }
 
@@ -511,6 +511,7 @@ pub fn phonetic_js(text: &str, config: JsValue) -> Result<String, JsError> {
 /// const out = (await Promise.all(chunks.map((c) => convertInWorker(c)))).join('');
 /// ```
 #[wasm_bindgen(js_name = splitIntoChunks)]
+#[must_use]
 pub fn split_into_chunks_js(text: &str, n: usize) -> js_sys::Array {
     taraskevizer::text::split_into_chunks(text, n)
         .iter()
@@ -526,7 +527,7 @@ mod tests {
 
     fn cfg_with(abc: &str) -> WasmConfig {
         let mut cfg = WasmConfig::default();
-        cfg.set_abc(abc.to_owned()).expect("valid test alphabet");
+        cfg.set_abc(abc).expect("valid test alphabet");
         cfg
     }
 
@@ -603,7 +604,7 @@ mod tests {
     #[test]
     fn wrappers_setter_syncs_pipeline_output() {
         let mut cfg = WasmConfig::default();
-        cfg.set_wrappers("html".to_owned()).expect("valid wrappers");
+        cfg.set_wrappers("html").expect("valid wrappers");
         assert_eq!(cfg.wrappers(), "html");
         assert_eq!(
             WasmConfig::tarask_inner("энергія", Some(&cfg)),
@@ -634,7 +635,7 @@ mod tests {
     #[test]
     fn tarask_itoj_modes() {
         let mut cfg = WasmConfig::default();
-        cfg.set_j("always".to_owned()).expect("valid j");
+        cfg.set_j("always").expect("valid j");
         assert_eq!(WasmConfig::tarask_inner("яна і ён", Some(&cfg)), "яна й ён");
         assert_eq!(WasmConfig::tarask_inner("яна і ён", None), "яна і ён");
     }
@@ -642,11 +643,9 @@ mod tests {
     #[test]
     fn tarask_variation_modes() {
         let mut cfg = WasmConfig::default();
-        cfg.set_variations("no".to_owned())
-            .expect("valid variations");
+        cfg.set_variations("no").expect("valid variations");
         assert_eq!(WasmConfig::tarask_inner("гродна", Some(&cfg)), "гродна");
-        cfg.set_variations("first".to_owned())
-            .expect("valid variations");
+        cfg.set_variations("first").expect("valid variations");
         assert_eq!(WasmConfig::tarask_inner("гродна", Some(&cfg)), "горадня");
     }
 
@@ -667,11 +666,11 @@ mod tests {
     #[wasm_bindgen_test]
     fn js_wrappers_default_to_defaults() {
         assert_eq!(
-            tarask_js("планета", JsValue::UNDEFINED).expect("default call"),
+            tarask_js("планета", &JsValue::UNDEFINED).expect("default call"),
             "плянэта"
         );
         assert_eq!(
-            tarask_js("планета", JsValue::NULL).expect("null call"),
+            tarask_js("планета", &JsValue::NULL).expect("null call"),
             "плянэта"
         );
     }
@@ -736,7 +735,7 @@ mod tests {
     #[test]
     fn jrandom_produces_valid_forms() {
         let mut cfg = WasmConfig::default();
-        cfg.set_j("random".to_owned()).expect("valid j");
+        cfg.set_j("random").expect("valid j");
         for _ in 0..10 {
             let out = WasmConfig::tarask_inner("яна і ён", Some(&cfg));
             assert!(out == "яна і ён" || out == "яна й ён", "got {out:?}");

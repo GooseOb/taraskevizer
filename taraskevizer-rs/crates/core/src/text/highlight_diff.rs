@@ -69,6 +69,7 @@ fn equal_len_ranges(
 
 /// Levenshtein diff on the trimmed middle; returns highlight ranges in
 /// new-word coordinates (base `h_start`, total length `wlen`).
+#[allow(clippy::too_many_lines)]
 fn levenshtein_ranges(
     old_mid: &[char],
     new_mid: &[char],
@@ -78,12 +79,12 @@ fn levenshtein_ranges(
     let old_len = old_mid.len();
     let new_len = new_mid.len();
     let stride = new_len + 1;
-    let mut dp = vec![0u32; (old_len + 1) * stride];
+    let mut dp = vec![0usize; (old_len + 1) * stride];
     for row in 0..=old_len {
-        dp[row * stride] = row as u32;
+        dp[row * stride] = row;
     }
-    for col in 0..=new_len {
-        dp[col] = col as u32;
+    for (col, cell) in dp.iter_mut().enumerate().take(new_len + 1) {
+        *cell = col;
     }
     for row in 1..=old_len {
         for col in 1..=new_len {
@@ -113,17 +114,17 @@ fn levenshtein_ranges(
             let sub_c = if row > 0 && col > 0 {
                 dp[(row - 1) * stride + (col - 1)]
             } else {
-                u32::MAX
+                usize::MAX
             };
             let del_c = if row > 0 {
                 dp[(row - 1) * stride + col]
             } else {
-                u32::MAX
+                usize::MAX
             };
             let ins_c = if col > 0 {
                 dp[row * stride + (col - 1)]
             } else {
-                u32::MAX
+                usize::MAX
             };
             let best = sub_c.min(del_c).min(ins_c);
             if del_c == best {

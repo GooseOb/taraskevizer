@@ -220,7 +220,7 @@ mod tests {
     fn matches_fancy_p() {
         let re = fancy_regex::Regex::new(r"\p{P}").unwrap();
         let mut s = String::new();
-        for cp in 0u32..0x110000 {
+        for cp in 0u32..0x0011_0000 {
             if (0xD800..0xE000).contains(&cp) {
                 continue;
             }

@@ -170,6 +170,7 @@ pub(crate) fn convert_latin_lower(text: &str) -> String {
 /// plain latin single-passes with it, while latinJi runs jefication as its
 /// own pass first (its lookbehind must see `Vow`-rule output) and calls
 /// this with `jef: false`.
+#[allow(clippy::too_many_lines)]
 fn lower_pass(text: &str, rule5: bool, jef: bool) -> String {
     let bytes = text.as_bytes();
     let len = bytes.len();
@@ -394,6 +395,7 @@ fn is_ji_vow(c: char) -> bool {
 
 /// Uppercase `iwords` alternation (`iwords.toUpperCase()` in JS), bool only.
 /// Rare path (uppercase `І`): flat prefix scan in pattern order.
+#[allow(clippy::too_many_lines)]
 fn matches_iwords_upper(s: &str) -> bool {
     if s.starts_with('́') {
         return true;
@@ -1770,11 +1772,11 @@ mod tests {
         let abc = [
             'А', 'Б', 'В', 'І', 'М', 'Н', 'Р', 'С', 'Т', 'Х', ' ', '́', 'а', 'б',
         ];
-        let mut seed = 0x9E3779B9u64;
+        let mut seed = 0x9E37_79B9_u64;
         let mut next = move || {
             seed = seed
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
             (seed >> 33) as usize
         };
         for _ in 0..1500 {
@@ -1801,11 +1803,11 @@ mod tests {
             .iter()
             .copied(),
         );
-        let mut seed = 0x12345678u64;
+        let mut seed = 0x1234_5678_u64;
         let mut next = move || {
             seed = seed
-                .wrapping_mul(6364136223846793005)
-                .wrapping_add(1442695040888963407);
+                .wrapping_mul(6_364_136_223_846_793_005)
+                .wrapping_add(1_442_695_040_888_963_407);
             (seed >> 33) as usize
         };
         for _ in 0..1500 {

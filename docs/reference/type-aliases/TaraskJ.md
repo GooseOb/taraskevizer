@@ -7,4 +7,4 @@ title: "TaraskJ"
 
 > **TaraskJ** = `"never"` \| `"random"` \| `"always"`
 
-Defined in: [config.ts:14](https://github.com/GooseOb/taraskevizer/blob/a8c6b9dd30a74667eb70413c429320462eb3ce67/src/config.ts#L14)
+Defined in: [config.ts:14](https://github.com/GooseOb/taraskevizer/blob/8170b0bed0c370706a7352b101cb4dc8edacb008/src/config.ts#L14)

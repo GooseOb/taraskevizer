@@ -71,12 +71,14 @@ fn html_var_no(s: &str) -> Cow<'_, str> {
 }
 
 /// Shared variation helpers (mirror `defaultVariation` in the reference).
+#[must_use]
 pub fn variation_no(s: &str) -> Cow<'_, str> {
     let after_paren = s.trim_start_matches('(');
     let end = after_paren.find(['|', ')']).unwrap_or(after_paren.len());
     Cow::Borrowed(&after_paren[..end])
 }
 
+#[must_use]
 pub fn variation_first(s: &str) -> String {
     let after_paren = s.trim_start_matches('(');
     if let Some(pipe) = after_paren.find('|') {
@@ -118,6 +120,7 @@ pub const HTML_WRAPPERS: Wrappers = Wrappers {
 /// Mirrors `htmlConfigOptions` in the reference `src/config.ts`: wraps changes
 /// with [`HTML_WRAPPERS`], disables ґ→г conversion, uses `<br>` for newlines
 /// and `&lt` for `<`.
+#[must_use]
 pub fn html_config_options() -> TaraskConfig {
     TaraskConfig {
         wrappers: Some(HTML_WRAPPERS),

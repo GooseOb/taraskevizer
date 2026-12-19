@@ -130,6 +130,7 @@ struct Cli {
 
 // ── Main ────────────────────────────────────────────────────────
 
+#[allow(clippy::too_many_lines)]
 fn main() {
     // Bounded parallel group tuning (see the grouping loop below).
     const GROUP_MAX_CHUNKS: usize = 256;

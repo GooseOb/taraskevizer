@@ -48,7 +48,7 @@ fn map_g_targets(text: &str, mut push_mapped: impl FnMut(char, &mut String)) -> 
 pub(crate) fn replace_g_str(text: &str) -> Cow<'_, str> {
     // `ch` is always `Ґ` or `ґ` here (driver-filtered).
     map_g_targets(text, |ch, buf| {
-        buf.push(if ch == 'Ґ' { 'Г' } else { 'г' })
+        buf.push(if ch == 'Ґ' { 'Г' } else { 'г' });
     })
 }
 

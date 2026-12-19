@@ -48,6 +48,11 @@ fn needs_resolve(text: &str, do_escape: bool) -> bool {
     false
 }
 
+/// # Panics
+///
+/// Panics if a byte offset used to slice the text is not a UTF-8 character
+/// boundary (the scanner only advances by whole characters).
+#[allow(clippy::too_many_lines)]
 pub fn step_resolve_special_syntax(ctx: &mut PipelineContext) {
     let do_escape = ctx.cfg.do_escape_capitalized;
     let no_fix_ph = &ctx.cfg.no_fix_placeholder;

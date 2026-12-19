@@ -52,8 +52,8 @@ fn to_batches(entries: &[(&'static str, &'static str)], cuts: &[usize]) -> Vec<V
             entries[w[0]..w[1]]
                 .iter()
                 .map(|(p, r)| DictEntry {
-                    pattern: p.to_string(),
-                    result: r.to_string(),
+                    pattern: (*p).to_string(),
+                    result: (*r).to_string(),
                 })
                 .collect(),
         );
@@ -237,7 +237,7 @@ fn refinalize(entries: &[(&'static str, &'static str)], log_path: &str, dump: &s
         .filter(|s| !s.is_empty())
         .map(|s| s.parse().expect("int"))
         .collect();
-    assert!(nums.len().is_multiple_of(2), "pairs");
+    assert!(nums.len() % 2 == 0, "pairs");
     let mut accepted: Vec<(usize, usize)> = nums.chunks_exact(2).map(|c| (c[0], c[1])).collect();
     // Pre-proven safe (each merged alone with zero diffs; also baked into
     // every candidate test): keep them merged in the final file.
@@ -296,7 +296,7 @@ fn bisect(
         return;
     }
     log(&format!("{pad}  differs, splitting"));
-    let mid = rs.midpoint(re);
+    let mid = rs + (re - rs) / 2;
     bisect(
         entries,
         chunks,
@@ -317,6 +317,7 @@ fn bisect(
     );
 }
 
+#[allow(clippy::too_many_lines)]
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let mode = args.get(1).map_or("bisect", |s| s.as_str());

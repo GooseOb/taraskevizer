@@ -32,6 +32,7 @@ fn escape(s: &str) -> String {
 /// Outer array = batches in execution order; the LAST inner array holds the
 /// sequential tail, all preceding arrays are single-pass batches. No
 /// whitespace is emitted: entries are `["pattern", "result"]` pairs.
+#[must_use]
 pub fn to_json_batches(batches: &[&[(&str, &str)]]) -> String {
     let mut out = String::from("[");
     for (bi, batch) in batches.iter().enumerate() {

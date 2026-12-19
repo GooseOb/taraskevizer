@@ -31,6 +31,7 @@ fn is_chunk_delimiter(c: char) -> bool {
 /// (the CLI uses 16 KiB) so deserts stay rare. Chunks are always non-empty,
 /// so every iteration advances and the whole split is O(n) time / O(#chunks)
 /// memory.
+#[must_use]
 pub fn split_into_chunks(text: &str, n: usize) -> Vec<(usize, usize)> {
     if n <= 1 || text.is_empty() {
         return vec![(0, text.len())];

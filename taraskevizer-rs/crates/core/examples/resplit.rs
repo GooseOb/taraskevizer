@@ -132,8 +132,8 @@ fn parse_seq(st: &mut Exp) -> Vec<String> {
             st.pos += 1;
         }
         let mut next = Vec::new();
-        for prefix in acc.iter() {
-            for a in atom.iter() {
+        for prefix in &acc {
+            for a in &atom {
                 let mut s = prefix.clone();
                 s.push_str(a);
                 next.push(s);
@@ -199,25 +199,24 @@ fn parse_atom(st: &mut Exp) -> Vec<String> {
                     }
                 }
                 return vec![String::new()];
-            } else {
-                let mut hex = String::new();
-                for _ in 0..4 {
-                    if st.pos < st.chars.len() && st.chars[st.pos].is_ascii_hexdigit() {
-                        hex.push(st.chars[st.pos]);
-                        st.pos += 1;
-                    } else {
-                        break;
-                    }
-                }
-                if hex.len() == 4 {
-                    if let Ok(cp) = u32::from_str_radix(&hex, 16) {
-                        if let Some(ch) = char::from_u32(cp) {
-                            return vec![ch.to_string()];
-                        }
-                    }
-                }
-                return vec![e.to_string()];
             }
+            let mut hex = String::new();
+            for _ in 0..4 {
+                if st.pos < st.chars.len() && st.chars[st.pos].is_ascii_hexdigit() {
+                    hex.push(st.chars[st.pos]);
+                    st.pos += 1;
+                } else {
+                    break;
+                }
+            }
+            if hex.len() == 4 {
+                if let Ok(cp) = u32::from_str_radix(&hex, 16) {
+                    if let Some(ch) = char::from_u32(cp) {
+                        return vec![ch.to_string()];
+                    }
+                }
+            }
+            return vec![e.to_string()];
         }
         // other escapes: literal char (regex \. \$ etc. — none in dict, be safe)
         return vec![e.to_string()];
@@ -262,7 +261,7 @@ fn parse_class(st: &mut Exp) -> Vec<String> {
         // Cannot enumerate: caller should have forced singleton; return placeholder.
         return vec!["\u{10FFFF}".to_string()];
     }
-    let mut out: Vec<String> = items.iter().map(|c| c.to_string()).collect();
+    let mut out: Vec<String> = items.iter().map(std::string::ToString::to_string).collect();
     for (lo, hi) in ranges {
         // expand small ranges fully, cap large ones to endpoints + middle
         let mut lo_u = lo as u32;
@@ -306,7 +305,7 @@ fn bare_cores(full_examples: &[String]) -> Vec<String> {
     v
 }
 
-/// Synthetic inputs exercising pair (cores_a, cores_b): adjacency both orders,
+/// Synthetic inputs exercising pair (`cores_a`, `cores_b)`: adjacency both orders,
 /// spaceless concatenation both orders, char-level border overlaps, containment.
 fn pair_inputs(cores_a: &[String], cores_b: &[String]) -> Vec<String> {
     let mut out = Vec::new();
@@ -360,14 +359,14 @@ fn pair_inputs(cores_a: &[String], cores_b: &[String]) -> Vec<String> {
 /// to A's input fragment.
 fn cascade_inputs(inout_a: &[(String, String)], full_b: &[String]) -> Vec<String> {
     let mut out = Vec::new();
-    for (a_in, a_out) in inout_a.iter() {
+    for (a_in, a_out) in inout_a {
         let ai = a_in.trim_matches(' ');
         let ao = a_out.trim_matches(' ');
         if ai.is_empty() || ao.is_empty() || ai == ao {
             continue;
         }
         let ao_c: Vec<char> = ao.chars().collect();
-        for b_full in full_b.iter() {
+        for b_full in full_b {
             let b = b_full.trim_matches(' ');
             if b.is_empty() {
                 continue;
@@ -434,13 +433,14 @@ fn batch_subset(entries: &[(String, String)]) -> CompiledDict {
     CompiledDict::new_batched_entries(&[v, Vec::new()])
 }
 
+#[allow(clippy::too_many_lines)]
 fn main() {
     let flat: Vec<(String, String)> = FLAT
         .iter()
-        .map(|(p, r)| (p.to_string(), r.to_string()))
+        .map(|(p, r)| ((*p).to_string(), (*r).to_string()))
         .collect();
     println!("flat entries: {}", flat.len());
-    for (p, r) in flat.iter() {
+    for (p, r) in &flat {
         assert!(
             !p.contains('"') && !r.contains('"'),
             "raw-literal-unsafe {p:?}"
@@ -451,7 +451,7 @@ fn main() {
     let mut n_lit = 0;
     let mut n_force = 0;
     let mut neg_class = Vec::new();
-    for (p, _) in flat.iter() {
+    for (p, _) in &flat {
         if !has_meta(p) {
             n_lit += 1;
         }
@@ -472,16 +472,16 @@ fn main() {
     // --- precompute examples (full match strings) + bare cores ---
     let mut full_ex: Vec<Vec<String>> = Vec::with_capacity(flat.len());
     let mut cores: Vec<Vec<String>> = Vec::with_capacity(flat.len());
-    for (p, _) in flat.iter() {
+    for (p, _) in &flat {
         if force_singleton(p) {
             full_ex.push(Vec::new());
             cores.push(Vec::new());
             continue;
         }
-        let mut ex = if !has_meta(p) {
-            vec![p.clone()]
-        } else {
+        let mut ex = if has_meta(p) {
             expand_pattern(p)
+        } else {
+            vec![p.clone()]
         };
         ex.sort();
         ex.dedup();
@@ -517,7 +517,7 @@ fn main() {
     };
     println!("sample chunks: {}", sample_chunks.len());
 
-    let tricky = vec![
+    let tricky = [
         " альвеоладвент ".to_string(),
         " брэстам ".to_string(),
         " брэста ".to_string(),
@@ -585,11 +585,11 @@ fn main() {
         let bat_d = batch_subset(&subset_entries(&cand));
         let mut ok = true;
         // pairwise synthetic inputs (overlap/adjacency) + cascade probes
-        'outer: for &m in cur.iter() {
+        'outer: for &m in &cur {
             // skip forced-singleton members? they never share (each alone) — cur only
             // holds batchable entries by construction.
             let inputs = pair_inputs(&cores[m], &cores[idx]);
-            for s in inputs.iter() {
+            for s in &inputs {
                 if seq_d.replace_all(s) != bat_d.replace_all(s) {
                     ok = false;
                     break 'outer;
@@ -597,7 +597,7 @@ fn main() {
             }
             // cascade: m (earlier) -> idx (later)
             let cinputs = cascade_inputs(&inout[m], &full_ex[idx]);
-            for s in cinputs.iter() {
+            for s in &cinputs {
                 if seq_d.replace_all(s) != bat_d.replace_all(s) {
                     ok = false;
                     break 'outer;
@@ -632,7 +632,7 @@ fn main() {
     }
     println!("batches (excl tail): {}, sizes:", batches.len());
     let mut hist = [0usize; 16];
-    for b in batches.iter() {
+    for b in &batches {
         hist[b.len().min(15)] += 1;
     }
     println!("size-hist[1..=15+]: {:?}", &hist[1..]);
@@ -640,7 +640,7 @@ fn main() {
     // --- write wordlist.rs ---
     let mut cuts: Vec<usize> = vec![0];
     let mut acc = 0;
-    for b in batches.iter() {
+    for b in &batches {
         acc += b.len();
         cuts.push(acc);
     }
@@ -655,8 +655,7 @@ fn main() {
     for w in cuts.windows(2) {
         let (s, e) = (w[0], w[1]);
         let _ = writeln!(out, "    batch [ // [{s}..{e}) ({})", e - s);
-        for i in s..e {
-            let (p, r) = &flat[i];
+        for (p, r) in &flat[s..e] {
             let _ = writeln!(out, "        (r\"{p}\", r\"{r}\"),");
         }
         out.push_str("    ],\n");
@@ -699,7 +698,7 @@ fn main() {
         }
     }
     println!("full-corpus-sample diffs: {bad}/{}", sample_chunks.len());
-    for t in tricky.iter() {
+    for t in &tricky {
         let a = full_seq.replace_all(t);
         let b = full_bat.replace_all(t);
         println!("tricky {t:?} seq={a:?} bat={b:?} equal={}", a == b);
@@ -708,7 +707,7 @@ fn main() {
     let mut nest = 0;
     let mut checked = 0;
     for (i, c) in cores.iter().enumerate() {
-        for w in c.iter() {
+        for w in c {
             if w.contains(' ') || w.contains('(') || w.contains('|') {
                 continue; // multi-word / already variation-shaped; single words only
             }

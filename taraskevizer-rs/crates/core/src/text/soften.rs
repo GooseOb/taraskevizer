@@ -229,15 +229,15 @@ fn collect_candidates(s: &[u8]) -> Vec<u32> {
     while from < s.len() {
         let rest = &s[from..];
         // Second bytes of {л,н,ц} / {д,з,с}.
-        let a = memchr::memchr3(0xBB, 0xBD, 0x86, rest);
-        let b = memchr::memchr3(0xB4, 0xB7, 0x81, rest);
-        let h = match (a, b) {
+        let l_n_c_hit = memchr::memchr3(0xBB, 0xBD, 0x86, rest);
+        let d_z_s_hit = memchr::memchr3(0xB4, 0xB7, 0x81, rest);
+        let hit = match (l_n_c_hit, d_z_s_hit) {
             (Some(x), Some(y)) => x.min(y),
             (Some(x), None) => x,
             (None, Some(y)) => y,
             (None, None) => break,
         };
-        let hp = from + h;
+        let hp = from + hit;
         // A hit is only real if preceded by its D0/D1 lead — which, in
         // valid UTF-8, is then necessarily a char boundary, so no extra
         // check is needed.
@@ -497,10 +497,7 @@ fn match_iwords_at(out: &[u8], start: usize) -> bool {
             blen += 1;
         }
     }
-    match std::str::from_utf8(&buf[..blen]) {
-        Ok(tail) => crate::text::matches_iwords(tail),
-        Err(_) => false,
-    }
+    std::str::from_utf8(&buf[..blen]).is_ok_and(crate::text::matches_iwords)
 }
 
 /// Big ` з` lookahead against the transformed suffix. `start` is the unit
@@ -510,37 +507,18 @@ fn big_lookahead_at(out: &[u8], start: usize) -> bool {
     let Some(c0) = peek_id(out, start) else {
         return false;
     };
-    if is_big_single_id(c0) {
-        return true;
-    }
-    if is_big_cons_id(c0) {
-        return peek_id(out, start + 1).is_some_and(is_soft_id);
-    }
-    if c0 == ID_DD {
-        return peek_id(out, start + 1) == Some(ID_ZZ)
-            && peek_id(out, start + 2).is_some_and(is_soft_id);
-    }
-    if c0 == ID_II {
-        // `імі? `.
-        if peek_id(out, start + 1) == Some(ID_EM) {
-            match peek_id(out, start + 2) {
-                Some(id) if id == ID_SPACE => return true,
-                Some(id) if id == ID_II && peek_id(out, start + 3) == Some(ID_SPACE) => {
-                    return true
-                }
-                _ => {}
-            }
-        }
-        // `іх(?:ні)?` needs only the `іх` prefix for a lookahead hit.
-        if peek_id(out, start + 1) == Some(ID_HA) {
-            return true;
-        }
-        // `і` + iwords.
-        if match_iwords_at(out, start + 1) {
-            return true;
-        }
-    }
-    false
+    is_big_single_id(c0)
+        || (is_big_cons_id(c0) && peek_id(out, start + 1).is_some_and(is_soft_id))
+        || (c0 == ID_DD
+            && peek_id(out, start + 1) == Some(ID_ZZ)
+            && peek_id(out, start + 2).is_some_and(is_soft_id))
+        || (c0 == ID_II
+            && ((peek_id(out, start + 1) == Some(ID_EM)
+                && peek_id(out, start + 2).is_some_and(|id| {
+                    id == ID_SPACE || (id == ID_II && peek_id(out, start + 3) == Some(ID_SPACE))
+                }))
+                || peek_id(out, start + 1) == Some(ID_HA)
+                || match_iwords_at(out, start + 1)))
 }
 
 /// Big ` (без|бяз|праз|цераз)?з ` prefix ending at the gap: the left unit

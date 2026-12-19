@@ -152,14 +152,14 @@ mod tests {
             .iter()
             .filter(|&&(_, hi)| hi >= 0x10000)
         {
-            for cp in [lo.saturating_sub(1), lo, hi, (hi + 1).min(0x10FFFF)] {
+            for cp in [lo.saturating_sub(1), lo, hi, (hi + 1).min(0x0010_FFFF)] {
                 if char::from_u32(cp).is_some() {
                     extra.push(cp);
                 }
             }
         }
         let mut cp = 0x10000u32;
-        while cp <= 0x10FFFF {
+        while cp <= 0x0010_FFFF {
             extra.push(cp);
             cp += 997;
         }

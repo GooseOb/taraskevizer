@@ -8,6 +8,16 @@ workflow extracts the section matching the tag and prepends it to the release
 body. `generate_release_notes` stays on, so GitHub still appends the
 auto-generated compare link below it.
 
+## [11.0.6]
+
+### Added
+
+- "дэсерт" -> "дэсэрт"
+
+### Changed
+
+- "свяшчэнны" -> "сьвя(шчэнн|т)ы" instead of "сьвяшчэнны"
+
 ## [11.0.5]
 
 ### Fixed

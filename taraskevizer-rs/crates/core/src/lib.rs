@@ -41,16 +41,19 @@ pub use pipeline::{apply_highlight_diff, run_alphabetic, run_phonetic, run_taras
 pub use wrappers::{html_config_options, ANSI_COLOR_WRAPPERS, HTML_WRAPPERS};
 
 /// Run the full taraskevization pipeline.
+#[must_use]
 pub fn tarask(text: &str, cfg: &TaraskConfig) -> String {
     run_tarask(text, cfg)
 }
 
 /// Run alphabet-only pipeline.
+#[must_use]
 pub fn alphabetic(text: &str, cfg: &TaraskConfig) -> String {
     run_alphabetic(text, cfg)
 }
 
 /// Run phonetic pipeline.
+#[must_use]
 pub fn phonetic(text: &str, cfg: &TaraskConfig) -> String {
     run_phonetic(text, cfg)
 }
