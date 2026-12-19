@@ -7,7 +7,7 @@
 
 use fancy_regex::Regex as FancyRegex;
 
-use crate::dict::types::has_regex_meta;
+use crate::dict::{types::has_regex_meta, Template};
 
 enum FancyEntry {
     Literal(String, String),
@@ -57,69 +57,20 @@ impl FancyDict {
     }
 }
 
-/// Custom `replace_all` that manually expands `$1`, `$2` etc. backreferences
-/// in the replacement string, because `fancy_regex::Regex::replace_all()`
-/// does not properly handle them.
+/// Custom `replace_all` for the test oracle: `fancy_regex::Regex::replace_all()`
+/// does not properly handle `$1`/`$2` backreferences, so use the shared
+/// pre-parsed template expander instead.
 pub(crate) fn fancy_replace_all(re: &FancyRegex, text: &str, replacement: &str) -> String {
+    let tpl = Template::parse(replacement);
     let mut result = String::with_capacity(text.len());
     let mut last_end = 0;
     for cap in re.captures_iter(text) {
         let Ok(cap) = cap else { continue };
         let Some(m) = cap.get(0) else { continue };
         result.push_str(&text[last_end..m.start()]);
-        result.push_str(&expand_replacement(replacement, &cap));
+        tpl.expand_into(|i| cap.get(i).map(|m| m.as_str()), 0, &mut result);
         last_end = m.end();
     }
     result.push_str(&text[last_end..]);
-    result
-}
-
-fn expand_replacement(replacement: &str, cap: &fancy_regex::Captures) -> String {
-    let mut result = String::new();
-    let mut chars = replacement.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if ch == '$' {
-            match chars.peek() {
-                Some('$') => {
-                    result.push('$');
-                    chars.next();
-                }
-                Some('&') => {
-                    if let Some(m) = cap.get(0) {
-                        result.push_str(m.as_str());
-                    }
-                    chars.next();
-                }
-                Some('0'..='9') => {
-                    let mut num = String::new();
-                    while let Some(d) = chars.peek() {
-                        if d.is_ascii_digit() {
-                            num.push(*d);
-                            chars.next();
-                        } else {
-                            break;
-                        }
-                    }
-                    let idx: usize = num.parse().unwrap_or(0);
-                    if let Some(m) = cap.get(idx) {
-                        result.push_str(m.as_str());
-                    }
-                }
-                _ => {
-                    result.push('$');
-                }
-            }
-        } else if ch == '\\' {
-            match chars.peek() {
-                Some('$') => {
-                    result.push('$');
-                    chars.next();
-                }
-                _ => result.push(ch),
-            }
-        } else {
-            result.push(ch);
-        }
-    }
     result
 }

@@ -12,7 +12,7 @@
 /// be read here and flattened. Keep in sync with `src/dict/mod.rs`.
 macro_rules! dict_batches {
     (
-        $vis:vis $name:ident :
+        $vis:vis $name:ident, $templates:ident :
         $( batch [ $( ($p:expr, $r:expr) ),* $(,)? ] ),* $(,)?
         sequential [ $( ($sp:expr, $sr:expr) ),* $(,)? ]
         $(,)?

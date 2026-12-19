@@ -97,7 +97,7 @@ fn write_wordlist(entries: &[(&'static str, &'static str)], cuts: &[usize]) {
         "//! Batched wordlist: few single-pass batches + sequential tail; identical to reference.\n",
     );
     out.push_str("crate::dict_batches! {\n");
-    out.push_str("    pub WORD_LIST:\n");
+    out.push_str("    pub WORD_LIST, WORD_LIST_TEMPLATES:\n");
     for w in cuts.windows(2) {
         let (s, e) = (w[0], w[1]);
         if e == N {

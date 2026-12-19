@@ -5,17 +5,25 @@ pub use crate::text::apply_highlight_diff;
 
 use crate::{
     config::TaraskConfig,
-    dict::{CompiledDict, PHONETIC as PHONETIC_ENTRIES, WORD_LIST as WORD_LIST_ENTRIES},
+    dict::{
+        CompiledDict, PHONETIC as PHONETIC_ENTRIES, PHONETIC_TEMPLATES,
+        WORD_LIST as WORD_LIST_ENTRIES, WORD_LIST_TEMPLATES,
+    },
 };
 
-fn build_batched_dict_matcher(batches: &[&[(&'static str, &'static str)]]) -> CompiledDict {
-    CompiledDict::new_batched_str(batches)
+fn build_batched_dict_matcher(
+    raw: &[&[(&'static str, &'static str)]],
+    templates: &[&[crate::dict::Template]],
+) -> CompiledDict {
+    // Templates were parsed by `replacement!` at compile time; construction
+    // never scans a replacement string.
+    CompiledDict::new_batched_preparsed(raw, templates)
 }
 
 static WORD_LIST: std::sync::LazyLock<CompiledDict> =
-    std::sync::LazyLock::new(|| build_batched_dict_matcher(WORD_LIST_ENTRIES));
+    std::sync::LazyLock::new(|| build_batched_dict_matcher(WORD_LIST_ENTRIES, WORD_LIST_TEMPLATES));
 static PHONETIC: std::sync::LazyLock<CompiledDict> =
-    std::sync::LazyLock::new(|| build_batched_dict_matcher(PHONETIC_ENTRIES));
+    std::sync::LazyLock::new(|| build_batched_dict_matcher(PHONETIC_ENTRIES, PHONETIC_TEMPLATES));
 
 /// One working word: either a byte range into the backing buffer (no
 /// allocation) or an owned replacement for words changed by

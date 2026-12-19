@@ -3,7 +3,7 @@
 //! dump); the sequential tail is empty. The cut between 3 and 4 preserves
 //! the `[жш]ц…` → `здж` order-vs-position cascade (`Нозджцы `).
 crate::dict_batches! {
-    pub PHONETIC:
+    pub PHONETIC, PHONETIC_TEMPLATES:
     batch [ // [0..4) (4)
         (r"сш", r"шш"),
         (r"[зс]ч", r"шч"),

@@ -3,6 +3,8 @@ use serde::Deserialize;
 use std::borrow::Cow;
 use std::fmt::Write as _;
 
+use super::template::Template;
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct DictEntry {
     #[serde(alias = "p")]
@@ -13,25 +15,34 @@ pub struct DictEntry {
 
 enum SequentialEntry {
     Literal(String, String),
-    Std(Regex, String),
+    Std(Regex, Template),
+}
+
+/// One entry prepared for the matcher: raw text for `str::replace` literals
+/// and a parsed template for regex replacements. Nothing here is scanned
+/// again when text is converted.
+struct PreparedEntry {
+    pattern: String,
+    result: String,
+    template: Template,
 }
 
 /// One regex batch applied in a single left-to-right pass.
 ///
 /// The batch compiles to ONE combined regex
 /// `(?P<__b0__>p0)|(?P<__b1__>p1)|…` so the regex engine traverses the text
-/// once. Dispatch is by which `__b{i}__` wrapper participated; `$N`
-/// backreferences in each replacement are rewritten once at construction to
-/// the combined group numbers (`N + wrapper_id`), then expanded with the
-/// same routine as the sequential path.
+/// once. Dispatch is by which `__b{i}__` wrapper participated. Each
+/// alternative carries a template whose capture indices are relative to the
+/// original pattern; the wrapper group id is added when expanding, so no
+/// replacement string is rewritten or parsed at runtime.
 struct RegexBatch {
     re: Regex,
-    /// `(wrapper_group_id, rewritten_replacement)` per alternative, in order.
-    alternatives: Vec<(usize, String)>,
+    /// `(wrapper_group_id, template)` per alternative, in order.
+    alternatives: Vec<(usize, Template)>,
 }
 
 impl RegexBatch {
-    fn new(entries: &[DictEntry]) -> Self {
+    fn new(entries: &[PreparedEntry]) -> Self {
         assert!(
             !entries.is_empty(),
             "RegexBatch::new called with empty entries"
@@ -50,7 +61,7 @@ impl RegexBatch {
         }
 
         let mut combined = String::new();
-        let mut alternatives: Vec<(usize, String)> = Vec::with_capacity(entries.len());
+        let mut alternatives: Vec<(usize, Template)> = Vec::with_capacity(entries.len());
         // wrapper_id for pattern i = 1 + sum_{j<i}(1 + g_j)
         let mut next_id: usize = 1;
         for (i, entry) in entries.iter().enumerate() {
@@ -59,8 +70,7 @@ impl RegexBatch {
             }
             let wrapper = next_id;
             let _ = write!(combined, "(?P<__b{i}__>{})", entry.pattern);
-            let rewritten = rewrite_replacement(&entry.result, wrapper);
-            alternatives.push((wrapper, rewritten));
+            alternatives.push((wrapper, entry.template.clone()));
             next_id += 1 + group_counts[i];
         }
         let re = Regex::new(&combined).unwrap_or_else(|_| {
@@ -87,16 +97,18 @@ impl RegexBatch {
             matched = true;
             result.push_str(&text[last_end..m.start()]);
             // Exactly one wrapper participates; first hit wins (dict order).
-            let mut dispatched: Option<&str> = None;
-            for (wrapper_id, rewritten) in &self.alternatives {
+            let mut dispatched = false;
+            for (wrapper_id, tpl) in &self.alternatives {
                 if cap.get(*wrapper_id).is_some() {
-                    dispatched = Some(rewritten.as_str());
+                    // The wrapper is also this pattern's first group, so its
+                    // id is exactly the offset of the pattern's own captures
+                    // (`$1` → group `wrapper_id + 1`).
+                    tpl.expand_into(|i| cap.get(i).map(|g| g.as_str()), *wrapper_id, &mut result);
+                    dispatched = true;
                     break;
                 }
             }
-            if let Some(tpl) = dispatched {
-                expand_replacement_std_into(tpl, &cap, &mut result);
-            } else {
+            if !dispatched {
                 // Should be unreachable; copy the match verbatim to stay total.
                 result.push_str(m.as_str());
             }
@@ -122,7 +134,9 @@ impl RegexBatch {
 ///   (order-sensitive exceptions, cascading rules).
 ///
 /// JSON shape is `{p, r}[][]`: outer vec = batches, last inner vec =
-/// sequential entries.
+/// sequential entries. Replacements are parsed into static [`Template`]s at
+/// **compile time** for the built-in dictionaries (see [`dict_batches!`]);
+/// no `$` syntax is interpreted while converting text.
 pub struct CompiledDict {
     single_pass: Vec<RegexBatch>,
     sequential: Vec<SequentialEntry>,
@@ -133,17 +147,17 @@ impl CompiledDict {
     /// order, literals via `str::replace`, regexes via the `regex` engine.
     /// Used for tests; production dicts use the batched constructors below.
     pub fn new(entries: &[DictEntry]) -> Self {
+        let prepared: Vec<PreparedEntry> = entries.iter().map(prepare_dynamic).collect();
         Self {
             single_pass: Vec::new(),
-            sequential: compile_sequential(entries),
+            sequential: compile_sequential(&prepared),
         }
     }
 
-    /// Batched dictionary from `&[(&str, &str)]` batches (static wordlist).
-    ///
-    /// `batches[..len-1]` each become ONE single-pass pass (one combined
-    /// regex); `batches[len-1]` stays sequential. Empty batches are skipped.
-    /// Empty outer slice → empty dict.
+    /// Batched dictionary from `&[(&str, &str)]` batches (used by examples and
+    /// tests that only have raw strings). Parses those strings once here;
+    /// the built-in dictionaries use [`Self::new_batched_preparsed`] instead,
+    /// which has zero runtime parsing.
     pub fn new_batched_str(batches: &[&[(&str, &str)]]) -> Self {
         let owned: Vec<Vec<DictEntry>> = batches
             .iter()
@@ -160,24 +174,71 @@ impl CompiledDict {
     }
 
     /// Batched dictionary from owned entry batches (JSON `{p, r}[][]`).
-    /// Same contract as [`CompiledDict::new_batched_str`].
+    /// Same contract as [`Self::new_batched_str`]. This is the only path that
+    /// parses replacement strings out of runtime data.
     pub fn new_batched_entries(batches: &[Vec<DictEntry>]) -> Self {
+        let prepared: Vec<Vec<PreparedEntry>> = batches
+            .iter()
+            .map(|b| b.iter().map(prepare_dynamic).collect())
+            .collect();
+        Self::build_batched(prepared)
+    }
+
+    /// Production constructor: raw pairs for JSON generation/sync plus the
+    /// same entries parsed into [`Template`]s at compile time. No replacement
+    /// string is ever scanned at runtime.
+    ///
+    /// # Panics
+    /// Panics if the raw batches and template batches have different shapes.
+    #[must_use]
+    pub fn new_batched_preparsed(
+        raw: &[&[(&'static str, &'static str)]],
+        templates: &[&[Template]],
+    ) -> Self {
+        assert_eq!(
+            raw.len(),
+            templates.len(),
+            "raw batches and template batches must match"
+        );
+        let batches: Vec<Vec<PreparedEntry>> = raw
+            .iter()
+            .zip(templates)
+            .map(|(entries, tpls)| {
+                assert_eq!(
+                    entries.len(),
+                    tpls.len(),
+                    "raw entries and templates must match"
+                );
+                entries
+                    .iter()
+                    .zip(tpls.iter())
+                    .map(|((p, result), tpl)| PreparedEntry {
+                        pattern: (*p).to_string(),
+                        result: (*result).to_string(),
+                        template: tpl.clone(),
+                    })
+                    .collect()
+            })
+            .collect();
+        Self::build_batched(batches)
+    }
+
+    fn build_batched(mut batches: Vec<Vec<PreparedEntry>>) -> Self {
         if batches.is_empty() {
             return Self {
                 single_pass: Vec::new(),
                 sequential: Vec::new(),
             };
         }
-        let (head, tail) = batches.split_at(batches.len() - 1);
-        let mut single_pass = Vec::with_capacity(head.len());
-        for batch in head {
-            if !batch.is_empty() {
-                single_pass.push(RegexBatch::new(batch));
-            }
-        }
+        let tail = batches.pop().expect("non-empty");
+        let single_pass = batches
+            .into_iter()
+            .filter(|b| !b.is_empty())
+            .map(|b| RegexBatch::new(&b))
+            .collect();
         Self {
             single_pass,
-            sequential: compile_sequential(&tail[0]),
+            sequential: compile_sequential(&tail),
         }
     }
 
@@ -217,15 +278,15 @@ impl CompiledDict {
                         cur = buf.as_ref().expect("just set");
                     }
                 }
-                SequentialEntry::Std(re, result_tpl) => {
+                SequentialEntry::Std(re, tpl) => {
                     // NOTE: delegating to `re.replace_all(&result, &str)` uses the
                     // `regex` crate's `&str` Replacer, which (in the current
                     // `regex` 1.13.x) mis-expands a backreference `$N` that is
                     // immediately followed by another letter (e.g. `$1JI` -> ""),
-                    // silently dropping characters. Expand manually instead so
-                    // `$N` + literal text works correctly.
+                    // silently dropping characters. The pre-parsed template
+                    // expander does not have that problem.
                     if re.is_match(cur) {
-                        let next = replace_all_std(re, cur, result_tpl);
+                        let next = replace_all_std(re, cur, tpl);
                         if let Some(owned) = &mut buf {
                             *owned = next;
                             cur = buf.as_ref().expect("just set");
@@ -250,7 +311,15 @@ impl CompiledDict {
     }
 }
 
-fn compile_sequential(entries: &[DictEntry]) -> Vec<SequentialEntry> {
+fn prepare_dynamic(entry: &DictEntry) -> PreparedEntry {
+    PreparedEntry {
+        pattern: entry.pattern.clone(),
+        result: entry.result.clone(),
+        template: Template::parse(&entry.result),
+    }
+}
+
+fn compile_sequential(entries: &[PreparedEntry]) -> Vec<SequentialEntry> {
     let mut compiled: Vec<SequentialEntry> = Vec::with_capacity(entries.len());
     for entry in entries {
         if !has_regex_meta(&entry.pattern) {
@@ -259,7 +328,7 @@ fn compile_sequential(entries: &[DictEntry]) -> Vec<SequentialEntry> {
                 entry.result.clone(),
             ));
         } else if let Ok(re) = Regex::new(&entry.pattern) {
-            compiled.push(SequentialEntry::Std(re, entry.result.clone()));
+            compiled.push(SequentialEntry::Std(re, entry.template.clone()));
         } else {
             panic!(
                 "Failed to compile regex pattern: {:?} (result: {:?})",
@@ -270,158 +339,18 @@ fn compile_sequential(entries: &[DictEntry]) -> Vec<SequentialEntry> {
     compiled
 }
 
-/// Rewrite `$N` (N > 0) in `replacement` to `$(N + base)` for a combined
-/// regex where this alternative's wrapper is group `base` and its own group
-/// `k` lives at `base + k`. `$0`, `$&`, `$$` and `\$` pass through untouched
-/// (whole-match semantics are identical in the combined regex).
-fn rewrite_replacement(replacement: &str, base: usize) -> String {
-    let mut out = String::with_capacity(replacement.len() + 4);
-    let mut chars = replacement.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if ch == '$' {
-            match chars.peek() {
-                Some('$') => {
-                    out.push_str("$$");
-                    chars.next();
-                }
-                Some('&') => {
-                    out.push_str("$&");
-                    chars.next();
-                }
-                Some('{') => {
-                    // `${N}` form (not used by the current dict, but handle
-                    // it so combined batches stay total).
-                    let mut clone = chars.clone();
-                    clone.next(); // '{'
-                    let mut num = String::new();
-                    for d in clone.by_ref() {
-                        if d.is_ascii_digit() {
-                            num.push(d);
-                        } else {
-                            break;
-                        }
-                    }
-                    if num.is_empty() {
-                        out.push('$');
-                    } else {
-                        // Consume '{', digits, and optional '}'.
-                        chars.next();
-                        for _ in 0..num.len() {
-                            chars.next();
-                        }
-                        if chars.peek() == Some(&'}') {
-                            chars.next();
-                        }
-                        let n: usize = num.parse().unwrap_or(0);
-                        if n == 0 {
-                            out.push_str("$0");
-                        } else {
-                            let _ = write!(out, "${}", n + base);
-                        }
-                    }
-                }
-                Some('0'..='9') => {
-                    let mut num = String::new();
-                    while let Some(d) = chars.peek() {
-                        if d.is_ascii_digit() {
-                            num.push(*d);
-                            chars.next();
-                        } else {
-                            break;
-                        }
-                    }
-                    let n: usize = num.parse().unwrap_or(0);
-                    if n == 0 {
-                        out.push_str("$0");
-                    } else {
-                        let _ = write!(out, "${}", n + base);
-                    }
-                }
-                _ => {
-                    out.push('$');
-                }
-            }
-        } else if ch == '\\' {
-            match chars.peek() {
-                Some('$') => {
-                    out.push('\\');
-                    out.push('$');
-                    chars.next();
-                }
-                _ => out.push(ch),
-            }
-        } else {
-            out.push(ch);
-        }
-    }
-    out
-}
-
-/// Custom `replace_all` applying `re` and expanding `$1`, `$2`, ...
-/// backreferences with surrounding literal text.
-/// Uses a manual `Captures`-based expansion to avoid the broken `&str`
-/// Replacer behaviour (see [`CompiledDict::replace_all`]).
-fn replace_all_std(re: &Regex, text: &str, replacement: &str) -> String {
+/// Apply `re` to `text`, expanding the pre-parsed template for every match.
+fn replace_all_std(re: &Regex, text: &str, tpl: &Template) -> String {
     let mut result = String::with_capacity(text.len());
     let mut last_end = 0;
     for cap in re.captures_iter(text) {
         let Some(m) = cap.get(0) else { continue };
         result.push_str(&text[last_end..m.start()]);
-        expand_replacement_std_into(replacement, &cap, &mut result);
+        tpl.expand_into(|i| cap.get(i).map(|g| g.as_str()), 0, &mut result);
         last_end = m.end();
     }
     result.push_str(&text[last_end..]);
     result
-}
-
-/// Append the expanded replacement to `out` (no intermediate `String` per
-/// match — the old version allocated one `String` per dict hit).
-fn expand_replacement_std_into(replacement: &str, cap: &regex::Captures, out: &mut String) {
-    let result = out;
-    let mut chars = replacement.chars().peekable();
-    while let Some(ch) = chars.next() {
-        if ch == '$' {
-            match chars.peek() {
-                Some('$') => {
-                    result.push('$');
-                    chars.next();
-                }
-                Some('&') => {
-                    if let Some(m) = cap.get(0) {
-                        result.push_str(m.as_str());
-                    }
-                    chars.next();
-                }
-                Some('0'..='9') => {
-                    let mut idx: usize = 0;
-                    while let Some(d) = chars.peek() {
-                        if d.is_ascii_digit() {
-                            idx = idx * 10 + (*d as usize - '0' as usize);
-                            chars.next();
-                        } else {
-                            break;
-                        }
-                    }
-                    if let Some(m) = cap.get(idx) {
-                        result.push_str(m.as_str());
-                    }
-                }
-                _ => {
-                    result.push('$');
-                }
-            }
-        } else if ch == '\\' {
-            match chars.peek() {
-                Some('$') => {
-                    result.push('$');
-                    chars.next();
-                }
-                _ => result.push(ch),
-            }
-        } else {
-            result.push(ch);
-        }
-    }
 }
 
 /// Check if a pattern string contains regex metacharacters.
@@ -447,6 +376,7 @@ pub(crate) fn has_regex_meta(pattern: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::replacement;
 
     fn make_entry(p: &str, r: &str) -> DictEntry {
         DictEntry {
@@ -529,7 +459,8 @@ mod tests {
 
     #[test]
     fn test_batched_regex_backrefs() {
-        // Combined regex batch rewrites $N to combined group numbers.
+        // Combined regex batch maps template capture indices onto the
+        // combined group numbers.
         let batches = make_batches(&[
             &[
                 ("абанен([тц])", "абанэн$1"),
@@ -581,12 +512,64 @@ mod tests {
     }
 
     #[test]
-    fn test_rewrite_replacement_offsets() {
-        // Wrapper for pattern 0 is group 1; its $1 → $2. Pattern 1 wrapper is
-        // group 1+1+g0; with g0=1, wrapper=3, $1 → $4.
-        assert_eq!(rewrite_replacement("абанэн$1", 1), "абанэн$2");
-        assert_eq!(rewrite_replacement(" абвэр$1", 3), " абвэр$4");
-        assert_eq!(rewrite_replacement("$0 $& $$ $1x", 5), "$0 $& $$ $6x");
-        assert_eq!(rewrite_replacement("\\$1 $2", 10), "\\$1 $12");
+    fn test_compile_time_batched_templates() {
+        // Same entries as test_batched_regex_backrefs, but with replacements
+        // parsed by `replacement!` at compile time.
+        const RAW: &[&[(&str, &str)]] = &[
+            &[
+                ("абанен([тц])", "абанэн$1"),
+                (" абвер(а[мў]? |[ыу] | )", " абвэр$1"),
+            ],
+            &[("z", "z")],
+        ];
+        const TPL: &[&[Template]] = &[
+            &[replacement!("абанэн$1"), replacement!(" абвэр$1")],
+            &[replacement!("z")],
+        ];
+        let dict = CompiledDict::new_batched_preparsed(RAW, TPL);
+        assert_eq!(dict.replace_all("абанент"), "абанэнт");
+        assert_eq!(dict.replace_all(" абвера "), " абвэра ");
+        assert_eq!(dict.replace_all("абаненц  абверы "), "абанэнц  абвэры ");
+    }
+
+    #[test]
+    fn builtin_templates_match_raw_results() {
+        // The compile-time templates must be a faithful parse of the raw
+        // strings that feed the JSON derivatives.
+        for (raw_batches, tpl_batches) in [
+            (crate::dict::WORD_LIST, crate::dict::WORD_LIST_TEMPLATES),
+            (crate::dict::PHONETIC, crate::dict::PHONETIC_TEMPLATES),
+        ] {
+            assert_eq!(raw_batches.len(), tpl_batches.len());
+            for (raw, tpl) in raw_batches.iter().zip(tpl_batches.iter()) {
+                assert_eq!(raw.len(), tpl.len());
+                for ((_, result), template) in raw.iter().zip(tpl.iter()) {
+                    assert_eq!(
+                        template.parts(),
+                        Template::parse(result).parts(),
+                        "{result:?}"
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn test_compile_time_offsets() {
+        // Wrapper for pattern 0 is group 1; its $1 → group 2. Pattern 1
+        // wrapper is 3 (g0=1), so its $1 → group 4.
+        const RAW: &[&[(&str, &str)]] = &[
+            &[
+                ("абанен([тц])", "абанэн$1"),
+                (" абвер(а[мў]? |[ыу] | )", " абвэр$1"),
+            ],
+            &[("z", "z")],
+        ];
+        const TPL: &[&[Template]] = &[
+            &[replacement!("абанэн$1"), replacement!(" абвэр$1")],
+            &[replacement!("z")],
+        ];
+        let dict = CompiledDict::new_batched_preparsed(RAW, TPL);
+        assert_eq!(dict.replace_all("абанент абвера "), "абанэнт абвэра ");
     }
 }

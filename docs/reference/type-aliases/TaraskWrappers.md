@@ -7,4 +7,4 @@ title: "TaraskWrappers"
 
 > **TaraskWrappers** = `"none"` \| `"html"` \| `"ansi"`
 
-Defined in: [config.ts:16](https://github.com/GooseOb/taraskevizer/blob/9ddf1a45b406693cce4576da4a3a59ba8a302c7f/src/config.ts#L16)
+Defined in: [config.ts:16](https://github.com/GooseOb/taraskevizer/blob/a8c6b9dd30a74667eb70413c429320462eb3ce67/src/config.ts#L16)

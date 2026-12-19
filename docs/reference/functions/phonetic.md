@@ -7,7 +7,7 @@ title: "phonetic"
 
 > **phonetic**(`text`, `config?`): `string`
 
-Defined in: [index.ts:53](https://github.com/GooseOb/taraskevizer/blob/9ddf1a45b406693cce4576da4a3a59ba8a302c7f/src/index.ts#L53)
+Defined in: [index.ts:53](https://github.com/GooseOb/taraskevizer/blob/a8c6b9dd30a74667eb70413c429320462eb3ce67/src/index.ts#L53)
 
 Phonetic conversion.
 

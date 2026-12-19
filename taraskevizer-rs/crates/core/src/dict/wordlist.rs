@@ -4,7 +4,7 @@
 //! To change the dictionary, edit `flat_wordlist.rs` and regenerate with:
 //! `cargo run --release --example resplit`.
 crate::dict_batches! {
-    pub WORD_LIST:
+    pub WORD_LIST, WORD_LIST_TEMPLATES:
     batch [ // [0..4) (4)
         (r"аахен", r"аахэн"),
         (r"абанен([тц])", r"абанэн$1"),

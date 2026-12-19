@@ -651,7 +651,7 @@ fn main() {
         "//! GENERATED FILE — do not modify directly.\n//! Derivative of `flat_wordlist.rs`: same entries, re-split into single-pass\n//! batches of fully independent patterns (sequential tail last).\n//! To change the dictionary, edit `flat_wordlist.rs` and regenerate with:\n//! `cargo run --release --example resplit`.\n",
     );
     out.push_str("crate::dict_batches! {\n");
-    out.push_str("    pub WORD_LIST:\n");
+    out.push_str("    pub WORD_LIST, WORD_LIST_TEMPLATES:\n");
     for w in cuts.windows(2) {
         let (s, e) = (w[0], w[1]);
         let _ = writeln!(out, "    batch [ // [{s}..{e}) ({})", e - s);
