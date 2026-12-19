@@ -60,14 +60,18 @@ Has no effect when `abc` is `"latinJi"` (that alphabet already encodes the
 
 ### `g` — ґ ↔ г
 
-`boolean` (default `true`; `false` in `htmlConfigOptions()`). When `true`,
-replaces ґ(`g`) by г(`h`) in the Cyrillic alphabet. This option only matters
-for the Cyrillic alphabet.
+`boolean` (default `true`; `false` in `htmlConfigOptions()`). Whether the
+optional Cyrillic letter ґ is kept (`true`) or normalized to г (`false`).
+Only matters for the Cyrillic alphabet.
 
-| Value | Example     |
-| ----- | ----------- |
-| true  | Ґвалт ґвалт |
-| false | Гвалт гвалт |
+The 2005 codification marks ґ as optional, so both spellings are correct and
+this is a policy choice rather than an error. With `htmlConfigOptions()` the
+`tarH` wrapper tags the letters so a page can toggle them.
+
+| Value | `tarask("Ґвалт ґвалт")` |
+| ----- | ---------------------- |
+| true  | Ґвалт ґвалт            |
+| false | Гвалт гвалт            |
 
 ### `variations` — variable word parts
 

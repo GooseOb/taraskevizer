@@ -223,6 +223,13 @@ let cfg = TaraskConfig::default();
 assert_eq!(tarask("планета", &cfg), "плянэта");
 ```
 
+# Documentation
+
+- [Architecture](https://gooseob.github.io/taraskevizer/guides/architecture/) — how the Rust core, the JS API, the CLI and the JSON dictionaries fit together.
+- [Accuracy and limitations](https://gooseob.github.io/taraskevizer/guides/accuracy/) — what is verified, what is approximate, and what is not measured yet.
+- [Benchmarks](https://gooseob.github.io/taraskevizer/guides/benchmarks/) — measured throughput and how to reproduce it.
+- [Contributing](CONTRIBUTING.md) — setup, tests, and changing a conversion.
+
 # Known bugs
 
 ## Replacing `не` with `ня`

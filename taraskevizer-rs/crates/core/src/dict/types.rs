@@ -237,10 +237,7 @@ impl CompiledDict {
                 }
             }
         }
-        match buf {
-            Some(s) => Cow::Owned(s),
-            None => Cow::Borrowed(text),
-        }
+        buf.map_or_else(|| Cow::Borrowed(text), Cow::Owned)
     }
 
     pub fn has_entries(&self) -> bool {
