@@ -676,6 +676,30 @@ fn pass_rtl_bytes(s: &[u8]) -> Vec<u8> {
     out
 }
 
+/// Drop the `\u{E0FF}` protector markers from the owned byte buffer in place.
+///
+/// The buffer is already un-reversed and therefore valid UTF-8; U+E0FF is a
+/// whole 3-byte char, so removing whole matches keeps it valid. One linear
+/// compaction pass, no second allocation or full-string copy (what
+/// `String::replace` would cost).
+fn strip_protector_markers(out: &mut Vec<u8>) {
+    let finder = memchr::memmem::Finder::new(MARK);
+    let mut write = 0usize;
+    let mut read = 0usize;
+    // `write <= read` always, so shifting consumed spans left never
+    // disturbs the region still being scanned. `copy_within` is a memmove,
+    // so overlapping source/destination is fine.
+    while let Some(rel) = finder.find(&out[read..]) {
+        let i = read + rel;
+        out.copy_within(read..i, write);
+        write += i - read;
+        read = i + MARK.len();
+    }
+    let len = out.len();
+    out.copy_within(read..len, write);
+    out.truncate(write + len - read);
+}
+
 pub(crate) fn soften(text: &str) -> String {
     // Protectors injected once up front (like JS `noSoften`); borrowed when
     // absent (zero copy). Markers shift with the text, so the pass needs no
@@ -687,13 +711,10 @@ pub(crate) fn soften(text: &str) -> String {
     // tells whether markers exist, skipping the strip scan otherwise.
     let mut out = pass_rtl_bytes(s);
     out.reverse();
-    let result = String::from_utf8(out).expect("soften output is valid UTF-8 by construction");
-
     if injected {
-        result.replace('\u{E0FF}', "")
-    } else {
-        result
+        strip_protector_markers(&mut out);
     }
+    String::from_utf8(out).expect("soften output is valid UTF-8 by construction")
 }
 
 #[cfg(test)]

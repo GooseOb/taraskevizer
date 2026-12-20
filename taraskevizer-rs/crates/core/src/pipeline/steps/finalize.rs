@@ -1,26 +1,29 @@
-use crate::pipeline::PipelineContext;
+use std::borrow::Cow;
+
+use crate::{pipeline::PipelineContext, text::replace_literal_cow};
 
 pub fn step_finalize(ctx: &mut PipelineContext) {
-    // `str::replace` allocates unconditionally; skip the full copy when the
-    // pattern is absent (the common case).
-    if ctx.text.contains("&nbsp;") {
-        ctx.text = ctx.text.replace("&nbsp;", " ");
+    let t = &mut ctx.text;
+    if let Cow::Owned(s) = replace_literal_cow(t, "&nbsp;", " ") {
+        *t = s;
     }
     if ctx.cfg.new_line != "\n" {
-        ctx.text = ctx.text.replace('\n', &ctx.cfg.new_line);
+        if let Cow::Owned(s) = replace_literal_cow(t, "\n", &ctx.cfg.new_line) {
+            *t = s;
+        }
     }
     // Trim in place (no allocation): `drain`/`truncate` memmove instead of
     // cloning. This trims the `" {} "` padding added by `step_trim`.
     // (`tlen == 0` covers all-whitespace, where `end < start` would
     // underflow the naive `end - start`.)
-    let tlen = ctx.text.trim().len();
+    let tlen = t.trim().len();
     if tlen == 0 {
-        ctx.text.clear();
+        t.clear();
         return;
     }
-    let start = ctx.text.len() - ctx.text.trim_start().len();
+    let start = t.len() - t.trim_start().len();
     if start > 0 {
-        ctx.text.drain(..start);
+        t.drain(..start);
     }
-    ctx.text.truncate(tlen);
+    t.truncate(tlen);
 }

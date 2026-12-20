@@ -335,10 +335,10 @@ fn pair_inputs(cores_a: &[String], cores_b: &[String]) -> Vec<String> {
                 }
             }
             // containment carriers
-            if ba.contains(bb.as_str()) {
+            if ba.contains(bb) {
                 out.push(format!(" {ba} "));
             }
-            if bb.contains(ba.as_str()) {
+            if bb.contains(ba) {
                 out.push(format!(" {bb} "));
             }
             if out.len() > 40 {

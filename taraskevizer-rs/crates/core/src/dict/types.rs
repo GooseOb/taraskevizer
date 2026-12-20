@@ -4,6 +4,7 @@ use std::borrow::Cow;
 use std::fmt::Write as _;
 
 use super::template::Template;
+use crate::text::replace_literal_cow;
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct DictEntry {
@@ -275,10 +276,7 @@ impl CompiledDict {
         for entry in &self.sequential {
             match entry {
                 SequentialEntry::Literal(pattern, replacement) => {
-                    if cur.contains(pattern.as_str()) {
-                        // Borrow of `cur` (possibly into `buf`) ends before
-                        // the assignment below.
-                        let next: String = cur.replace(pattern, replacement);
+                    if let Cow::Owned(next) = replace_literal_cow(cur, pattern, replacement) {
                         match &mut buf {
                             Some(owned) => *owned = next,
                             None => buf = Some(next),

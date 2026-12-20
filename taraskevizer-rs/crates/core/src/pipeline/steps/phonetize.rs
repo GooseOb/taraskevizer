@@ -4,10 +4,10 @@ use crate::{
 };
 
 pub fn step_phonetize(ctx: &mut PipelineContext) {
-    let mut text = soften(&ctx.text);
-    text = ia_words(&text);
+    let t = &mut ctx.text;
+    *t = soften(t);
+    *t = ia_words(t);
     // Borrowed when the phonetic dict is a no-op (no per-batch clones).
-    let dict = phonetic().replace_all_cow(&text);
-    text = end_z_soften_and_nia_biaz(dict.as_ref());
-    ctx.text = text;
+    let dict = phonetic().replace_all_cow(t);
+    *t = end_z_soften_and_nia_biaz(dict.as_ref());
 }

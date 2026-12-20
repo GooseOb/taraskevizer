@@ -53,7 +53,7 @@ impl TextWord {
     pub fn as_str<'x>(&'x self, buf: &'x str) -> &'x str {
         match self {
             TextWord::Span(s, e) => &buf[*s as usize..*e as usize],
-            TextWord::Owned(o) => o.as_str(),
+            TextWord::Owned(o) => o,
         }
     }
 }

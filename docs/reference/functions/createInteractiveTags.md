@@ -7,7 +7,7 @@ title: "createInteractiveTags"
 
 > **createInteractiveTags**(`__namedParameters?`): `object`
 
-Defined in: [html-tag-interactions.ts:26](https://github.com/GooseOb/taraskevizer/blob/88748a6a1795c3e4c08c325d80bda739ae173985/src/html-tag-interactions.ts#L26)
+Defined in: [html-tag-interactions.ts:26](https://github.com/GooseOb/taraskevizer/blob/e1997a50ed77a94849233d8cdc15e14cedbe9223/src/html-tag-interactions.ts#L26)
 
 ## Parameters
 

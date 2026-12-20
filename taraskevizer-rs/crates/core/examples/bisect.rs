@@ -19,7 +19,7 @@ use std::io::Write as _;
 use taraskevizer::config::{Alphabet, JMode, TaraskConfig, VariationMode};
 use taraskevizer::dict::{CompiledDict, DictEntry, WORD_LIST};
 use taraskevizer::pipeline::{
-    collapse_whitespaces, step_prepare, step_resolve_special_syntax,
+    collapse_whitespaces, step_prepare, step_prepare_raw, step_resolve_special_syntax,
     step_store_splitted_abc_converted_orig, step_to_lower_case, step_trim, PipelineContext,
 };
 use taraskevizer::tarask;
@@ -181,6 +181,7 @@ fn wordlist_inputs(input: &str, ranges: &[(usize, usize)], cfg: &TaraskConfig) -
         .map(|&(s, e)| {
             let mut ctx = PipelineContext::new(&input[s..e], cfg);
             step_trim(&mut ctx);
+            step_prepare_raw(&mut ctx);
             step_resolve_special_syntax(&mut ctx);
             step_prepare(&mut ctx);
             let ws_src = std::mem::take(&mut ctx.text);
