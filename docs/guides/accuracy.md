@@ -72,9 +72,3 @@ is deliberate, and it means some all-caps text will not change. Set it to
 The 2005 codification treats the letter `ґ` as optional, so both spellings
 are correct. `g: true` (the default) keeps and uses `ґ`; `g: false` (`--h`
 on the CLI) normalizes it to `г`. Neither setting is an accuracy bug.
-
-### Punctuation spacing is normalized
-
-The pipeline spaces out punctuation, symbols and digits internally and joins
-them back afterwards. The output is consistent, but it may not preserve the
-exact spacing of the input.

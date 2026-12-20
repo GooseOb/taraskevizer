@@ -8,6 +8,12 @@ workflow extracts the section matching the tag and prepends it to the release
 body. `generate_release_notes` stays on, so GitHub still appends the
 auto-generated compare link below it.
 
+## [Unreleased]
+
+### Fixed
+
+- Apostrophe-like chars such as ` and ' are now normalized only if appear between cyrillic letters.
+
 ## [11.0.6]
 
 ### Added
@@ -16,7 +22,7 @@ auto-generated compare link below it.
 
 ### Changed
 
-- "свяшчэнны" -> "сьвя(шчэнн|т)ы" instead of "сьвяшчэнны"
+- "свяшчэнны" -> "сьвя(шчэнн|т)ы" instead of "сьвяты"
 
 ## [11.0.5]
 

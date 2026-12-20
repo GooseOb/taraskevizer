@@ -7,7 +7,7 @@ title: "TaraskAlphabet"
 
 > **TaraskAlphabet** = `"cyrillic"` \| `"latin"` \| `"latinJi"` \| `"arabic"`
 
-Defined in: [config.ts:13](https://github.com/GooseOb/taraskevizer/blob/8170b0bed0c370706a7352b101cb4dc8edacb008/src/config.ts#L13)
+Defined in: [config.ts:13](https://github.com/GooseOb/taraskevizer/blob/88748a6a1795c3e4c08c325d80bda739ae173985/src/config.ts#L13)
 
 Conversion options for the taraskevizer pipelines.
 

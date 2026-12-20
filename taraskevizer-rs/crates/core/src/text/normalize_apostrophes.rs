@@ -1,12 +1,28 @@
 use super::utf8_char_len;
 
-/// Replace `'`, `` ` ``, `’` with `ʼ` when followed by a non-whitespace char.
+/// Whether `c` is a letter from the Cyrillic script.
 ///
-/// Equivalent to ``/['`’](?=\S)/g``, but without the regex engine: single
-/// pass, one allocation, byte-level scanning. The lookahead uses
-/// `char::is_whitespace`, which was probed to match `fancy_regex`'s `\S`
-/// exactly (blocks on the full Unicode `White_Space` set, replaces before
-/// U+FEFF/U+200B, fails at end-of-string).
+/// Covers the Cyrillic block, its supplement and the extended blocks that
+/// contain letters (Belarusian `ґ`, `ё` and historical letters included).
+/// `is_alphabetic` filters out the few non-letter code points sharing those
+/// blocks (e.g. combining marks).
+fn is_cyrillic_letter(c: char) -> bool {
+    let cp = c as u32;
+    c.is_alphabetic()
+        && matches!(
+            cp,
+            0x0400..=0x052F    // Cyrillic + Cyrillic Supplement
+                | 0x1C80..=0x1C8F  // Cyrillic Extended-C
+                | 0x1E030..=0x1E08F // Cyrillic Extended-D
+                | 0xA640..=0xA69F  // Cyrillic Extended-A/B
+        )
+}
+
+/// Replace `'`, `` ` ``, `’` with `ʼ` only when it sits between two Cyrillic
+/// letters. Apostrophes in Latin words, quotes and code spans are left alone.
+///
+/// Equivalent to ``/(?<=\p{Cyrillic})['`’](?=\p{Cyrillic})/g``, but without
+/// the regex engine: single pass, one allocation, byte-level scanning.
 pub(crate) fn normalize_apostrophes(text: &str) -> String {
     let bytes = text.as_bytes();
     let len = bytes.len();
@@ -29,11 +45,17 @@ pub(crate) fn normalize_apostrophes(text: &str) -> String {
             i += utf8_char_len(b);
             continue;
         };
-        // Lookahead `(?=\S)`: end-of-string or whitespace blocks the change.
-        let replace = text[i + qlen..]
+        // Both neighbours must be Cyrillic letters. `chars().next_back()`
+        // on the prefix and `chars().next()` on the suffix are O(1) here:
+        // UTF-8 chars are at most 4 bytes, and `i`/`i + qlen` are boundaries.
+        let replace = text[..i]
             .chars()
-            .next()
-            .is_some_and(|c| !c.is_whitespace());
+            .next_back()
+            .is_some_and(is_cyrillic_letter)
+            && text[i + qlen..]
+                .chars()
+                .next()
+                .is_some_and(is_cyrillic_letter);
         if replace {
             out.push_str(&text[flush_from..i]);
             out.push('ʼ');
@@ -47,73 +69,88 @@ pub(crate) fn normalize_apostrophes(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::normalize_apostrophes;
+    use super::{is_cyrillic_letter, normalize_apostrophes};
 
     fn check_apos(input: &str, expected: &str) {
         assert_eq!(normalize_apostrophes(input), expected, "input: {input:?}");
     }
 
     #[test]
-    fn apos_replaces_before_non_space() {
-        check_apos("a'b", "aʼb");
-        check_apos("a`b", "aʼb");
-        check_apos("a’b", "aʼb");
-        check_apos("'a", "ʼa");
-        check_apos("''a", "ʼʼa");
-        check_apos("’’a", "ʼʼa");
-        check_apos("a''b", "aʼʼb");
-        check_apos("don't", "donʼt");
-        check_apos("a'.", "aʼ.");
-        check_apos("a'😀", "aʼ😀");
+    fn apos_replaces_between_cyrillic() {
+        check_apos("пад'ём", "падʼём");
+        check_apos("пад`ём", "падʼём");
+        check_apos("пад’ём", "падʼём");
+        check_apos("з'ява", "зʼява");
+        check_apos("аб'ект", "абʼект");
+        check_apos("ад'езд", "адʼезд");
+        check_apos("інтэрв'ю", "інтэрвʼю");
+        check_apos("мыш'як", "мышʼяк");
+        check_apos("т'юрынґ", "тʼюрынґ"); // `ґ` counts as Cyrillic
+        check_apos("Пад'ём", "Падʼём"); // capital on the left
+        check_apos("пад'Ём", "падʼЁм"); // capital on the right
+        check_apos("пад'ё'м", "падʼёʼм"); // both quotes are flanked
+        check_apos("падʼём", "падʼём"); // already normalized, stays untouched
     }
 
     #[test]
-    fn apos_keeps_before_whitespace_or_eos() {
+    fn apos_keeps_outside_cyrillic() {
+        // Latin words and quotes / code spans.
         check_apos("", "");
         check_apos("'", "'");
         check_apos("`", "`");
         check_apos("’", "’");
+        check_apos("don't", "don't");
+        check_apos("a'b", "a'b");
+        check_apos("'hello'", "'hello'");
+        check_apos("`# note`, `hello`, 'hello'", "`# note`, `hello`, 'hello'");
+        check_apos("'a", "'a");
         check_apos("a'", "a'");
-        check_apos("a' ", "a' ");
-        check_apos("a'  b", "a'  b");
-        check_apos("a'\tb", "a'\tb");
-        check_apos("a'\nb", "a'\nb");
-        check_apos("a'\u{00A0}b", "a'\u{00A0}b");
-        check_apos("a'\u{2028}b", "a'\u{2028}b");
-        // Already-normalized modifier stays untouched.
-        check_apos("aʼb", "aʼb");
-        // U+FEFF is not whitespace for `\S`: still replaces.
-        check_apos("a'\u{FEFF}b", "aʼ\u{FEFF}b");
+        check_apos("a'.", "a'.");
+        check_apos("a'😀", "a'😀");
+        // Missing or non-Cyrillic neighbour on either side.
+        check_apos("'ём", "'ём");
+        check_apos("пад'", "пад'");
+        check_apos("пад' ", "пад' ");
+        check_apos("пад'\tb", "пад'\tb");
+        check_apos("пад'\nb", "пад'\nb");
+        check_apos("пад'😀", "пад'😀");
+        check_apos("пад'.", "пад'.");
+        check_apos("пад'hello", "пад'hello");
+        check_apos("don'ём", "don'ём");
+    }
+
+    #[test]
+    fn cyrillic_letter_class() {
+        for c in ['а', 'я', 'ё', 'ґ', 'Ё', 'І', 'і', 'ў', 'Ԁ', 'Ꙁ'] {
+            assert!(is_cyrillic_letter(c), "U+{:04X}", c as u32);
+        }
+        for c in ['a', 'Z', 'ʼ', '’', '1', ' ', '\u{0301}', '\u{200B}'] {
+            assert!(!is_cyrillic_letter(c), "U+{:04X}", c as u32);
+        }
     }
 
     #[test]
     fn apos_matches_fancy_regex() {
-        let re = fancy_regex::Regex::new(r"['`’](?=\S)").unwrap();
-        let spaces = [
-            " ", "\t", "\n", "\r", "\u{00A0}", "\u{0085}", "\u{1680}", "\u{2000}", "\u{2009}",
-            "\u{2028}", "\u{2029}", "\u{202F}", "\u{205F}", "\u{3000}", "\u{FEFF}", "\u{200B}",
+        let re = fancy_regex::Regex::new(r"(?<=\p{Cyrillic})['`’](?=\p{Cyrillic})").unwrap();
+        let inputs = [
+            "",
+            "'",
+            "`",
+            "’",
+            "ʼ",
+            "a'b",
+            "don't",
+            "'hello'",
+            "пад'ём",
+            "пад`ём",
+            "пад’ём",
+            "з'ява аб'яднанне",
+            "пад'ё'м",
+            "пад'😀",
+            "— ’quote’ —",
+            "г'е",
         ];
-        let mut inputs = vec![
-            String::new(),
-            "'".into(),
-            "`".into(),
-            "’".into(),
-            "ʼ".into(),
-            "a'b".into(),
-            "''a".into(),
-            "a''".into(),
-            "’'’".into(),
-            "пад'ём аб'яднанне".into(),
-            "— ’quote’ —".into(),
-            "emoji 😀'x".into(),
-            "г'е".into(),
-        ];
-        for w in spaces {
-            for q in ["'", "`", "’"] {
-                inputs.push(format!("a{q}{w}b"));
-            }
-        }
-        for input in &inputs {
+        for input in inputs {
             let expected = re.replace_all(input, "ʼ").into_owned();
             assert_eq!(normalize_apostrophes(input), expected, "input: {input:?}");
         }

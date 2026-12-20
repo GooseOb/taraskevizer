@@ -134,6 +134,7 @@ impl<'a> PipelineContext<'a> {
 pub fn run_alphabetic(text: &str, cfg: &TaraskConfig) -> String {
     let mut ctx = PipelineContext::new(text, cfg);
     step_trim(&mut ctx);
+    step_prepare_raw(&mut ctx);
     step_resolve_special_syntax(&mut ctx);
     step_prepare(&mut ctx);
     // Borrowed run slices: `ws_src` owns the pre-collapse text and must
@@ -159,6 +160,7 @@ where
 {
     let mut ctx = PipelineContext::new(text, cfg);
     step_trim(&mut ctx);
+    step_prepare_raw(&mut ctx);
     step_resolve_special_syntax(&mut ctx);
     step_prepare(&mut ctx);
     // See `run_alphabetic`: `ws_src` must outlive the borrowed `spaces`.
