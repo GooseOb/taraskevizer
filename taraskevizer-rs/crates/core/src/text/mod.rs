@@ -42,7 +42,6 @@ pub use highlight_diff::apply_highlight_diff;
 pub(crate) use highlight_diff::highlight_diff_word;
 pub(crate) use initcap::{initcap, initcap_var};
 pub(crate) use iotacize_ji::iotacize_ji;
-pub(crate) use iotacize_ji::match_iwords_len;
 pub(crate) use iotacize_ji::matches_iwords;
 pub(crate) use is_ascii_punct_sym::is_ascii_punct_sym;
 pub(crate) use is_decimal_number::is_decimal_number;

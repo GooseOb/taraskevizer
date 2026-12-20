@@ -1,3 +1,6 @@
 /target
-/crates/core/src/dict/data/
+/crates/core/src/dict/data/*
+!/crates/core/src/dict/data/first_stressed.txt
+!/crates/core/src/dict/data/iwords.txt
+__pycache__
 output.*

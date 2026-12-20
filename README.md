@@ -230,10 +230,16 @@ assert_eq!(tarask("планета", &cfg), "плянэта");
 - [Benchmarks](https://gooseob.github.io/taraskevizer/guides/benchmarks/) — measured throughput and how to reproduce it.
 - [Contributing](CONTRIBUTING.md) — setup, tests, and changing a conversion.
 
-# Known bugs
+# Data provenance
 
-## Replacing `не` with `ня`
+The `ня`/`бяз` first-syllable-stress set and the `і`-word set used by the
+converter are derived from the verified [GrammarDB](https://github.com/Belarus/GrammarDB)
+release (v1.11.0). They are embedded in compact, front-coded form and
+regenerated with `python3 tools/gen_grammardb_data.py` from the Rust workspace.
+See [`taraskevizer-rs/THIRD_PARTY_NOTICES.md`](taraskevizer-rs/THIRD_PARTY_NOTICES.md)
+for attribution, changes and the CC BY-SA 4.0 licence that applies to this
+data. The converter source code remains MIT-licensed.
 
-`Ня` should appear before a word where the first syllable is stressed.
-At the moment, there is no way to check exactly if it is stressed.
-Algorithm makes some heuristics, but that's not enough to cover all cases.
+# Replacing `не`/`без` with `ня`/`бяз`
+
+Replacing those words is handled using stress marks from GrammarDB mentioned above.

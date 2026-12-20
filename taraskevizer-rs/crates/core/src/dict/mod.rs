@@ -1,4 +1,5 @@
 pub mod flat_wordlist;
+pub(crate) mod grammardb;
 pub mod json;
 pub mod loader;
 pub mod phonetic;

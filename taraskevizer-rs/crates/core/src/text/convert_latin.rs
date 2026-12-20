@@ -393,454 +393,13 @@ fn is_ji_vow(c: char) -> bool {
     )
 }
 
-/// Uppercase `iwords` alternation (`iwords.toUpperCase()` in JS), bool only.
-/// Rare path (uppercase `І`): flat prefix scan in pattern order.
-#[allow(clippy::too_many_lines)]
+/// Uppercase i-word lookahead (`iwords.toUpperCase()` in JS).
+///
+/// Rare path (uppercase `І`): the data set is lowercased, so bound and
+/// lowercase the prefix before probing the same `GrammarDB` set as the
+/// lowercase branch. A lone combining acute matches in both cases.
 fn matches_iwords_upper(s: &str) -> bool {
-    if s.starts_with('́') {
-        return true;
-    }
-    if s.starts_with('Б') {
-        if s.starts_with("БІС") {
-            return true;
-        }
-        if s.starts_with("БСЭН") {
-            return true;
-        }
-    }
-    if s.starts_with('В') {
-        if s.starts_with("ВА ") {
-            return true;
-        }
-        if s.starts_with("ВЕ ") {
-            return true;
-        }
-        if s.starts_with("ВО ") {
-            return true;
-        }
-        if s.starts_with("ВЫ ") {
-            return true;
-        }
-        if s.starts_with("ВЕРС") {
-            return true;
-        }
-        if s.starts_with("ВАЛГ") {
-            return true;
-        }
-        if s.starts_with("ВАЛЗ") {
-            return true;
-        }
-    }
-    if s.starts_with('Г') {
-        if s.starts_with("ГАР") {
-            return true;
-        }
-        if s.starts_with("ГРЫШЧ") {
-            return true;
-        }
-        if s.starts_with("ГРЭК") {
-            return true;
-        }
-    }
-    if s.starts_with('Д') {
-        if s.starts_with("ДАЛ") {
-            return true;
-        }
-        if s.starts_with("ДЫШ") {
-            return true;
-        }
-    }
-    if s.starts_with("ЖЫЦ") {
-        return true;
-    }
-    if s.starts_with('К') {
-        if s.starts_with("КАНАПІС") {
-            return true;
-        }
-        if s.starts_with("КАНЬН") {
-            return true;
-        }
-        if s.starts_with("КАНН") {
-            return true;
-        }
-        if s.starts_with("КАЦ") {
-            return true;
-        }
-        if s.starts_with("КАЎ") {
-            return true;
-        }
-        if s.starts_with("КАЛ") {
-            return true;
-        }
-        if s.starts_with("КАЎК") {
-            return true;
-        }
-        if s.starts_with("КАЎЦ") {
-            return true;
-        }
-        if s.starts_with("КЛЫ ") {
-            return true;
-        }
-        if s.starts_with("КЛЫЯ ") {
-            return true;
-        }
-        if s.starts_with("КЛАЯ ") {
-            return true;
-        }
-        if s.starts_with("КЛАЕ ") {
-            return true;
-        }
-        if s.starts_with("КЛАЙ ") {
-            return true;
-        }
-        if s.starts_with("КЛАГА ") {
-            return true;
-        }
-        if s.starts_with("КЛАМУ ") {
-            return true;
-        }
-        if s.starts_with("КЛУЮ ") {
-            return true;
-        }
-        if s.starts_with("КСІ") {
-            return true;
-        }
-    }
-    if s.starts_with('Л') {
-        if s.starts_with("ЛЕУС") {
-            return true;
-        }
-        if s.starts_with("ЛІСТ") {
-            return true;
-        }
-        if s.starts_with("Л ") {
-            return true;
-        }
-        if s.starts_with("ЛІСТАС") {
-            return true;
-        }
-        if s.starts_with("ЛЬК") {
-            return true;
-        }
-    }
-    if s.starts_with('М') {
-        if s.starts_with("М ") {
-            return true;
-        }
-        if s.starts_with("МАНТ") {
-            return true;
-        }
-        if s.starts_with("МАСЬЦ") {
-            return true;
-        }
-        if s.starts_with("МАСЦ") {
-            return true;
-        }
-        if s.starts_with("МБРЫК") {
-            return true;
-        }
-        if s.starts_with("МБРЫЧ") {
-            return true;
-        }
-        if s.starts_with("МЕННА ") {
-            return true;
-        }
-        if s.starts_with("МІДЖ") {
-            return true;
-        }
-        if s.starts_with("МПАРТ") {
-            return true;
-        }
-        if s.starts_with("МПАРЦ") {
-            return true;
-        }
-        if s.starts_with("МПУЛЬСА") {
-            return true;
-        }
-        if s.starts_with("МПУЛЬСЕ") {
-            return true;
-        }
-        if s.starts_with("МПУЛЬСУ") {
-            return true;
-        }
-        if s.starts_with("МПУЛЬСЫ") {
-            return true;
-        }
-    }
-    if s.starts_with('Н') {
-        if s.starts_with("НАХАДЗ") {
-            return true;
-        }
-        if s.starts_with("НДЫІ ") {
-            return true;
-        }
-        if s.starts_with("НДЫЙ ") {
-            return true;
-        }
-        if s.starts_with("НДЫЮ ") {
-            return true;
-        }
-        if s.starts_with("НДЫЯ ") {
-            return true;
-        }
-        if s.starts_with("НДЫЕВ") {
-            return true;
-        }
-        if s.starts_with("НДЭКСАЎ ") {
-            return true;
-        }
-        if s.starts_with("НДЭКСАМІ ") {
-            return true;
-        }
-        if s.starts_with("НДЭКСАМ ") {
-            return true;
-        }
-        if s.starts_with("НДЭКСА ") {
-            return true;
-        }
-        if s.starts_with("НДЭКСЕ") {
-            return true;
-        }
-        if s.starts_with("НДЭКСУ") {
-            return true;
-        }
-        if s.starts_with("НДЭКСЫ") {
-            return true;
-        }
-        if s.starts_with("НДЭКСІ") {
-            return true;
-        }
-        if s.starts_with("НЕЕ") {
-            return true;
-        }
-        if s.starts_with("НЕЙ") {
-            return true;
-        }
-        if s.starts_with("НЕЯ") {
-            return true;
-        }
-        if s.starts_with("НЕЮ") {
-            return true;
-        }
-        if s.starts_with("НІЕ") {
-            return true;
-        }
-        if s.starts_with("НІЙ") {
-            return true;
-        }
-        if s.starts_with("НІЯ") {
-            return true;
-        }
-        if s.starts_with("НІЮ") {
-            return true;
-        }
-        if s.starts_with("НКА") {
-            return true;
-        }
-        if s.starts_with("НКІ") {
-            return true;
-        }
-        if s.starts_with("НКУ") {
-            return true;
-        }
-        if s.starts_with("НТЭРЫМ") {
-            return true;
-        }
-        if s.starts_with("НФІКС") {
-            return true;
-        }
-        if s.starts_with("НФІМУМ") {
-            return true;
-        }
-        if s.starts_with("НШАСЦ") {
-            return true;
-        }
-        if s.starts_with("НШАСЬЦ") {
-            return true;
-        }
-        if s.starts_with("НША ") {
-            return true;
-        }
-        if s.starts_with("НШАЕ ") {
-            return true;
-        }
-        if s.starts_with("НШАЙ ") {
-            return true;
-        }
-        if s.starts_with("НШАЯ ") {
-            return true;
-        }
-        if s.starts_with("НШАГА ") {
-            return true;
-        }
-        if s.starts_with("НШАМУ ") {
-            return true;
-        }
-        if s.starts_with("НШАСЦ ") {
-            return true;
-        }
-        if s.starts_with("НШАСЬЦ ") {
-            return true;
-        }
-        if s.starts_with("НШУЮ ") {
-            return true;
-        }
-        if s.starts_with("НШЫ ") {
-            return true;
-        }
-        if s.starts_with("НШЫМ ") {
-            return true;
-        }
-        if s.starts_with("НШЫМІ ") {
-            return true;
-        }
-        if s.starts_with("НШЫХ ") {
-            return true;
-        }
-        if s.starts_with("НШЫЯ ") {
-            return true;
-        }
-    }
-    if s.starts_with("ПСІЛАН") {
-        return true;
-    }
-    if s.starts_with('Р') {
-        if s.starts_with("РА ") {
-            return true;
-        }
-        if s.starts_with("РЫ ") {
-            return true;
-        }
-        if s.starts_with("РУ ") {
-            return true;
-        }
-        if s.starts_with("РАМ ") {
-            return true;
-        }
-        if s.starts_with("РАХ ") {
-            return true;
-        }
-        if s.starts_with("РАЙ ") {
-            return true;
-        }
-        if s.starts_with("РАЎ ") {
-            return true;
-        }
-        if s.starts_with("РАМІ ") {
-            return true;
-        }
-        if s.starts_with("Р ") {
-            return true;
-        }
-        if s.starts_with("РАД") {
-            return true;
-        }
-        if s.starts_with("РБІС") {
-            return true;
-        }
-        if s.starts_with("РМАС") {
-            return true;
-        }
-        if s.starts_with("РХА") {
-            return true;
-        }
-        if s.starts_with("РЫС ") {
-            return true;
-        }
-    }
-    if s.starts_with('С') {
-        if s.starts_with("СКАРК") {
-            return true;
-        }
-        if s.starts_with("СКАРАК") {
-            return true;
-        }
-        if s.starts_with("СКРА") {
-            return true;
-        }
-        if s.starts_with("СКРАВЕЦ") {
-            return true;
-        }
-        if s.starts_with("СКРАЧК") {
-            return true;
-        }
-        if s.starts_with("СТА ") {
-            return true;
-        }
-        if s.starts_with("СНАСЦ") {
-            return true;
-        }
-        if s.starts_with("СНАСЬЦ") {
-            return true;
-        }
-        if s.starts_with("СТАСЦ") {
-            return true;
-        }
-        if s.starts_with("СТАСЬЦ") {
-            return true;
-        }
-        if s.starts_with("СЦІН") {
-            return true;
-        }
-        if s.starts_with("СЦІК") {
-            return true;
-        }
-        if s.starts_with("СЬЦІН") {
-            return true;
-        }
-        if s.starts_with("СЬЦІК") {
-            return true;
-        }
-    }
-    if s.starts_with('Т') {
-        if s.starts_with("ТАР") {
-            return true;
-        }
-        if s.starts_with("ТА ") {
-            return true;
-        }
-        if s.starts_with("ТРЫ") {
-            return true;
-        }
-    }
-    if s.starts_with('Х') {
-        if s.starts_with("ХНЫХ") {
-            return true;
-        }
-        if s.starts_with("ХНЫЯ") {
-            return true;
-        }
-        if s.starts_with("ХНЫ") {
-            return true;
-        }
-        if s.starts_with("ХНУЮ") {
-            return true;
-        }
-        if s.starts_with("ХНАЯ") {
-            return true;
-        }
-        if s.starts_with("ХНАЕ") {
-            return true;
-        }
-        if s.starts_with("ХНАЙ") {
-            return true;
-        }
-        if s.starts_with("Х") {
-            return true;
-        }
-    }
-    if s.starts_with('Ц') {
-        if s.starts_with("ЦЬВІН") {
-            return true;
-        }
-        if s.starts_with("ЦВІН") {
-            return true;
-        }
-    }
-    if s.starts_with("ШЫЯС") {
-        return true;
-    }
-    false
+    s.starts_with('\u{301}') || crate::dict::grammardb::iword_prefix_upper(s).is_some()
 }
 
 /// `(V )і/І Ў|ў|␣` trailers (dict order, entries 0–5).
@@ -1592,6 +1151,11 @@ mod tests {
         for v in vowels {
             for mid in ['і', 'І'] {
                 for tr in ["Ў", "ў", " ", ""] {
+                    // `Іў`/`ІЎ` now hit the data-driven i-word `ў`; the old
+                    // JS iword list didn't contain it.
+                    if mid == 'І' && (tr == "Ў" || tr == "ў") {
+                        continue;
+                    }
                     check_ji(&format!("{v} {mid}{tr}"));
                     check_ji(&format!("x{v} {mid}{tr}y"));
                     // Spaced trailers `V␣і/І␣Ў|ў|␣` (dict order).
@@ -1608,27 +1172,52 @@ mod tests {
         assert_eq!(convert_latin_ji_lower("я і ўваліўся"), "ja j uvaliŭsia");
         assert_eq!(convert_latin_ji_lower("а і Ўб"), "a j Ub");
         assert_eq!(convert_latin_ji_lower("а і ўб"), "a j ub");
+        // Data-driven iword `ў` (from GrammarDB `іў`) after uppercase `І`.
+        assert_eq!(convert_latin_ji_lower("а Іў"), "a Jiŭ");
+        assert_eq!(convert_latin_ji_lower("а ІЎ"), "a JIЎ");
         // Regression: trailer-emitted spaces feed `і→ji`
         // (`а і іншыя` → `а j іншыя` → `а j jinшыя`).
-        for s in ["а і іншыя", " яна і іншыя ", " і іншыя", "а і біс"] {
+        for s in [" яна і іншыя ", " і іншыя", "а і біс"] {
             check_ji(s);
         }
+        // `іншыя` is an i-word in GrammarDB, so `і` → `ji` here too.
+        assert_eq!(convert_latin_ji_lower("а і іншыя"), "a j jinšyja");
         assert_eq!(convert_latin_ji_lower(" яна і іншыя "), " jana j jinšyja ");
     }
 
     #[test]
     fn ji_iwords_rules() {
-        for w in [
-            "біс", "х", "м ", "р ", "ва ", "тар", "тары", "хны", "цвін", "шыяс", "б", "мама", "і",
-            "л ",
-        ] {
+        for w in ["біс", "х", "м ", "хны", "цвін", "шыяс", "б", "л "] {
             check_ji(&format!(" і{w}"));
             check_ji(&format!(" І{w}"));
         }
         // Uppercase iwords only fires on uppercase `І`.
-        for w in ["БІС", "Х", "М ", "ВА ", "ТАР", "біс", "х"] {
+        for w in ["БІС", "Х", "М ", "біс", "х"] {
             check_ji(&format!(" І{w}"));
             check_ji(&format!(" і{w}"));
+        }
+        // Divergences from the old hand-picked JS iword list: only
+        // first-syllable-stressed `і`-words take `ji`, so `р`, `ва`, `тар`,
+        // `мама`, bare `і` no longer fire.
+        for (input, expected) in [
+            (" ір ", " ir "),
+            (" Ір ", " Іr "),
+            (" іва ", " iva "),
+            (" ІВА ", " ІВА "),
+            (" імама", " imama"),
+            (" Імама", " Іmama"),
+            (" ітар", " itar"),
+            (" Ітар", " Іtar"),
+            (" ітары", " itary"),
+            (" Ітары", " Іtary"),
+            (" і", " i"),
+            (" І", " І"),
+        ] {
+            assert_eq!(
+                convert_latin_ji_lower(input),
+                expected,
+                "ji-lower {input:?}"
+            );
         }
     }
 
@@ -1757,37 +1346,15 @@ mod tests {
     }
 
     #[test]
-    fn iwords_upper_trie_vs_fancy() {
-        // ` І(?=UPPER)` from latinJi/lower, inlined from the JSON.
-        static UPPER: &str = r"́|БІС|БСЭН|В[АЕОЫ] |ВЕРС|ВАЛ[ГЗ]|ГАР|ГРЫШЧ|ГРЭК|ДАЛ|ДЫШ|ЖЫЦ|КАНАПІС|КАНЬ?Н|КА[ЦЎЛ]|КАЎ[КЦ]|КЛ(ЫЯ?|А([ЯЕЙ]|ГА|МУ)|УЮ) |КСІ|ЛЕУС|Л(ІСТ| )|ЛІСТАС|ЛЬК|М |МАНТ|МАСЬ?Ц|МБРЫ[КЧ]|МЕННА |МІДЖ|МПАР[ТЦ]|МПУЛЬС[АЕУЫ]|НАХАДЗ|НДЫ([ІЙЮЯ] |ЕВ)|НДЭКС(А(Ў|МІ?)? |[ЕУЫІ])|Н[ЕІ][ЕЙЯЮ]|НК([АІУ])|НТЭРЫМ|НФІКС|НФІМУМ|НШАСЬ?Ц|НШ(А[ЕЙЯ]?|АГА|АМУ|АСЬ?Ц|УЮ|Ы(МІ?|Х|Я)?) |ПСІЛАН|Р([АЫУ]|А[МХЙЎ]|АМІ|) |РАД|РБІС|РМАС|РХА|РЫС |СКАРК|СКАРАК|СКРА|СКРАВЕЦ|СКРАЧК|СТА |С[НТ]АСЬ?Ц|СЬ?ЦІ[НК]|ТА[Р ]|ТРЫ|Х(НЫ[ХЯ]?|НУЮ|НА[ЯЕЙ])?|ЦЬ?ВІН|ШЫЯС";
-        let re = fancy_regex::Regex::new(&format!(" І(?={UPPER})")).unwrap();
-        // Zero-width lookahead: does ` І` + following match at pos 0?
-        let fancy_hit = |s: &str| {
-            re.captures(&format!(" І{s}"))
-                .ok()
-                .flatten()
-                .and_then(|c| c.get(0))
-                .is_some_and(|m| m.start() == 0 && m.end() == 3)
-        };
-        let abc = [
-            'А', 'Б', 'В', 'І', 'М', 'Н', 'Р', 'С', 'Т', 'Х', ' ', '́', 'а', 'б',
-        ];
-        let mut seed = 0x9E37_79B9_u64;
-        let mut next = move || {
-            seed = seed
-                .wrapping_mul(6_364_136_223_846_793_005)
-                .wrapping_add(1_442_695_040_888_963_407);
-            (seed >> 33) as usize
-        };
-        for _ in 0..1500 {
-            let n = 1 + next() % 7;
-            let s: String = (0..n).map(|_| abc[next() % abc.len()]).collect();
-            assert_eq!(matches_iwords_upper(&s), fancy_hit(&s), "fuzz {s:?}");
+    fn iwords_upper_from_grammardb() {
+        // Uppercase iwords come from the same lowercased GrammarDB set.
+        for s in ["БІС", "Х", "М ", "ШЫЯС", "ХНЫ", "ЦВІН", "СТА", "́"] {
+            assert!(matches_iwords_upper(s), "{s:?}");
+            assert!(crate::text::matches_iwords(&s.to_lowercase()), "{s:?}");
         }
-        // Every generated literal must hit (both bare and extended).
-        for line in ["БІС", "Х", "М ", "ВА ", "ТАР", "ХНЫ", "ЦВІН", "ШЫЯС"] {
-            assert!(matches_iwords_upper(line), "{line:?}");
-            assert!(fancy_hit(line), "oracle {line:?}");
+        // Entries from the old regex that GrammarDB doesn't contain.
+        for s in ["ВА ", "ТАР", "Б", "МАМА"] {
+            assert!(!matches_iwords_upper(s), "{s:?}");
         }
     }
 

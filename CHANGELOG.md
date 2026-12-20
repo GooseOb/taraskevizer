@@ -10,6 +10,10 @@ auto-generated compare link below it.
 
 ## [Unreleased]
 
+### Changed
+
+- Nia/Biaz, i-to-ji and palatalization before it now use stress markers from GrammarDB instead of hand-rolled lists of words with first syllable stressed.
+
 ## [11.0.7]
 
 ### Fixed

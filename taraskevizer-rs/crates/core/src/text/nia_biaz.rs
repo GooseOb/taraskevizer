@@ -1,4 +1,4 @@
-use super::{match_iwords_len, utf8_char_len};
+use super::utf8_char_len;
 
 /// Consonant cluster of the `не`/`без` rules: `[бвгджзйклмнпрстфхцчшўьʼ]`.
 fn is_zw_cons(ch: char) -> bool {
@@ -36,453 +36,6 @@ fn is_zw_vow(ch: char) -> bool {
         'а' | 'е' | 'ё' | 'і' | 'о' | 'у' | 'ы' | 'э' | 'ю' | 'я'
     )
 }
-
-/// Byte length of one cluster consonant at the start of `s`, or 0 when absent.
-///
-/// `ʼ` (U+02BC) is 2 bytes; every Cyrillic member is 2 bytes.
-fn cons_char_len(s: &str) -> usize {
-    match s.chars().next() {
-        Some(
-            'б' | 'в' | 'г' | 'д' | 'ж' | 'з' | 'й' | 'к' | 'л' | 'м' | 'н' | 'п' | 'р' | 'с' | 'т'
-            | 'ф' | 'х' | 'ц' | 'ч' | 'ш' | 'ў' | 'ь' | 'ʼ',
-        ) => 2,
-        _ => 0,
-    }
-}
-
-/// `[бвгджзйклмнпрстфхцчшўьʼ]*[оё]` prefix length in bytes, if present.
-///
-/// The star is greedy but deterministic: consonants exclude `о`/`ё`, so the
-/// run extends to the first non-cluster char, which must be `о`/`ё` (an
-/// empty run matches bare `о`/`ё`, like the regex).
-fn cons_o_len(s: &str) -> Option<usize> {
-    let mut i = 0;
-    while cons_char_len(&s[i..]) > 0 {
-        i += cons_char_len(&s[i..]);
-    }
-    if s[i..].starts_with('о') || s[i..].starts_with('ё') {
-        Some(i + 'о'.len_utf8())
-    } else {
-        None
-    }
-}
-
-/// `карт\S{0,4}[ \)]` / `мап\S{0,4}[ \)]` match length in bytes, if present.
-///
-/// `\S{0,4}` is greedy with backtracking over the longest-first `k = 4..=0`
-/// whose `k` chars are all non-whitespace and char `k` is a space or `)`.
-/// (`\S` is `!char::is_whitespace`, the same class `fancy_regex` uses.)
-fn kartmap_len(s: &str) -> Option<usize> {
-    let pre = if s.starts_with("карт") {
-        "карт"
-    } else if s.starts_with("мап") {
-        "мап"
-    } else {
-        return None;
-    };
-    let rest: Vec<char> = s[pre.len()..].chars().take(5).collect();
-    for k in (0..=4).rev() {
-        if k >= rest.len() {
-            continue;
-        }
-        if rest[..k].iter().all(|c| !c.is_whitespace()) && (rest[k] == ' ' || rest[k] == ')') {
-            let n: usize = rest[..k].iter().map(|c| c.len_utf8()).sum();
-            return Some(pre.len() + n + 1);
-        }
-    }
-    None
-}
-
-/// First matching literal's byte length, in pattern order.
-fn prefix_len(s: &str, pats: &[&str]) -> Option<usize> {
-    for p in pats {
-        if s.starts_with(p) {
-            return Some(p.len());
-        }
-    }
-    None
-}
-
-// IA-ne word lists, pattern order, grouped by first char.
-// The `i`-group (Latin i + iwords) is handled via `match_iwords_len`.
-static NE_D0B1: &[&str] = &[
-    "бача",
-    "бачу",
-    "бачы",
-    "бегл",
-    "бега",
-    "блытаю",
-    "блытац",
-    "брала",
-    "бралі",
-    "будзе ",
-    "будуць ",
-    "будучы ",
-    "буду ",
-    "болш",
-    "болей",
-];
-static NE_D0B2: &[&str] = &[
-    "выбача",
-    "выбачу",
-    "выбачы",
-    "выбегл",
-    "выбега",
-    "выблытаю",
-    "выблытац",
-    "выбрала",
-    "выбралі",
-    "выбудзе ",
-    "выбудуць ",
-    "выбудучы ",
-    "выбуду ",
-    "вываш",
-    "выведала",
-    "выведалі",
-    "выведаць",
-    "выведаюць",
-    "выведаючы",
-    "выведаю",
-    "выведаў",
-    "выдумала",
-    "выдумалі",
-    "выдумаць",
-    "выдумаюць",
-    "выдумаючы",
-    "выдумаю",
-    "выдумаў",
-    "выдура",
-    "выдуру",
-    "выдуры",
-    "выдурай",
-    "выдурань",
-    "выдурняў",
-    "выдурням",
-    "выдурня",
-    "выдур ",
-    "вызнае",
-    "вызнала",
-    "вызналі",
-    "вызнаць",
-    "вызнаюць",
-    "вызнаючы",
-    "вызнаю",
-    "выклад ",
-    "выклал",
-    "выклаў",
-    "вымае",
-    "вымаючы",
-    "вымаюць",
-    "вымаю",
-    "вымел",
-    "вымеў",
-    "вымець",
-    "вымыц",
-    "вымыла",
-    "вымылі",
-    "вынейк",
-    "выпісацц",
-    "выпісачы",
-    "выпісаць ",
-    "выпіса",
-    "выпішуцц",
-    "выпішучы",
-    "выпішуць ",
-    "выпішу",
-    "выўпэўн",
-    "выпэўн",
-    "выскажа",
-    "выскажуць",
-    "высказа ",
-    "выспала",
-    "выспалі",
-    "высправ",
-    "выспраў",
-    "вытрэба ",
-    "вычуе",
-    "вычул",
-    "вычуў",
-    "вычуц",
-    "вычую",
-    "ваш",
-    "ведала",
-    "ведалі",
-    "ведаць",
-    "ведаюць",
-    "ведаючы",
-    "ведаю",
-    "ведаў",
-    "веды",
-    "веліч",
-    "выраш",
-    "выгар",
-    "выпад",
-    "выдале",
-    "выдалі",
-    "выдаля",
-    "выдалю",
-    "выпале",
-    "выпалі",
-    "выпаля",
-    "выпалю",
-];
-static NE_D0B3: &[&str] = &["горш", "горай", "гук", "гучн", "густ"];
-static NE_D0B4: &[&str] = &[
-    "думала",
-    "думалі",
-    "думаць",
-    "думаюць",
-    "думаючы",
-    "думаю",
-    "думаў",
-    "дура",
-    "дуру",
-    "дуры",
-    "дурай",
-    "дурань",
-    "дурняў",
-    "дурням",
-    "дурня",
-    "дур ",
-    "дрэнн",
-];
-static NE_D0B7: &[&str] = &[
-    "знае",
-    "знала",
-    "зналі",
-    "знаць",
-    "знаюць",
-    "знаючы",
-    "знаю",
-    "зьбег",
-];
-static NE_D0BA: &[&str] = &[
-    "клад ",
-    "клал",
-    "клаў",
-    "кашай ",
-    "каша ",
-    "кашамі ",
-    "кашу ",
-    "кашы ",
-];
-static NE_D0BB: &[&str] = &["лёгк", "літар", "лішн", "лепш", "лепей"];
-static NE_D0BC: &[&str] = &[
-    "мае",
-    "маючы",
-    "маюць",
-    "маю",
-    "мел",
-    "меў",
-    "мець",
-    "мыц",
-    "мыла",
-    "мылі",
-    "менш",
-    "меней",
-    "медз",
-    "мякк",
-];
-static NE_D0BD: &[&str] = &["нейк", "нашая", "нашыя", "нашую", "нашых"];
-static NE_D0BF: &[&str] = &[
-    "пісацц",
-    "пісачы",
-    "пісаць ",
-    "піса",
-    "пішуцц",
-    "пішучы",
-    "пішуць ",
-    "пішу",
-    "пэўн",
-    "прыйдзеш",
-];
-static NE_D180: &[&str] = &["руша", "рушы"];
-static NE_D181: &[&str] = &[
-    "скажа",
-    "скажуць",
-    "сказа ",
-    "спала",
-    "спалі",
-    "справ",
-    "спраў",
-    "стаў",
-    "стане",
-    "стануць",
-    "стала",
-    "сталі",
-];
-static NE_D182: &[&str] = &["трэба ", "таго", "тое", "тыя"];
-static NE_D184: &[&str] = &["фарбаў ", "фарбамі ", "фарба ", "фарбу ", "фарбы ", "фарб "];
-static NE_D187: &[&str] = &["чуе", "чул", "чуў", "чуц", "чую"];
-static NE_D18F: &[&str] = &["ян "];
-static NE_D196: &[&str] = &["іхн"];
-static NE_D19E: &[&str] = &["ўпэўн", "ўвод", "ўсе", "ўсё", "ўся"];
-
-// IA-bez word lists, pattern order, grouped by first char.
-// The `i`-group (Latin i + iwords) is handled via `match_iwords_len`.
-static BEZ_D0B1: &[&str] = &["бол"];
-static BEZ_D0B2: &[&str] = &[
-    "выклада",
-    "выкладу",
-    "вымела ",
-    "вымытых",
-    "выпісан",
-    "выпісац",
-    "выскажа ",
-    "выскажуць ",
-    "высказа ",
-    "выспала",
-    "выспалі",
-    "вычуе",
-    "вычул",
-    "вычуў",
-    "вычуц",
-    "вычую",
-    "ваш",
-    "ведаў",
-    "велічы",
-    "выраш",
-    "выдале",
-    "выпале",
-    "выпад",
-];
-static BEZ_D0B3: &[&str] = &["горш", "горай", "гук", "гучн", "густ"];
-static BEZ_D0B4: &[&str] = &["дрэнн"];
-static BEZ_D0B5: &[&str] = &["ей"];
-static BEZ_D0BA: &[&str] = &["клада", "кладу", "кашы ", "кашаў "];
-static BEZ_D0BB: &[&str] = &["лёгк", "літар", "лішн", "леп"];
-static BEZ_D0BC: &[&str] = &["мела ", "мытых", "медз", "мен", "мякк"];
-static BEZ_D0BD: &[&str] = &["нейк", "нашую", "нашых"];
-static BEZ_D0BF: &[&str] = &["пісан", "пісац", "пішучы"];
-static BEZ_D180: &[&str] = &["руша"];
-static BEZ_D181: &[&str] = &["скажа ", "скажуць ", "сказа ", "спала", "спалі", "стаў"];
-static BEZ_D182: &[&str] = &["таго"];
-static BEZ_D184: &[&str] = &["фарбаў ", "фарбы ", "фарб "];
-static BEZ_D186: &[&str] = &["цукра ", "цукру "];
-static BEZ_D187: &[&str] = &["чуе", "чул", "чуў", "чуц", "чую"];
-static BEZ_D188: &[&str] = &["ш"];
-static BEZ_D18F: &[&str] = &["ян"];
-static BEZ_D196: &[&str] = &["іхн"];
-static BEZ_D19E: &[&str] = &["ўвод", "ўсе", "ўсё", "ўся"];
-
-// ================= alt_len functions ================
-/// `IA_WORDS` не-entry alternation match length.
-///
-/// Pattern order: `[cons]*[оё]` first, then words (the `i`-branch
-/// last — disjoint from the rest, so dispatch position is free).
-fn ia_ne_alt_len(s: &str) -> Option<usize> {
-    if let Some(n) = cons_o_len(s) {
-        return Some(n);
-    }
-    match s.chars().next() {
-        Some('б') => prefix_len(s, NE_D0B1),
-        Some('в') => prefix_len(s, NE_D0B2),
-        Some('г') => prefix_len(s, NE_D0B3),
-        Some('д') => prefix_len(s, NE_D0B4),
-        Some('з') => prefix_len(s, NE_D0B7),
-        Some('к') => {
-            // Pattern-ordered before literals, but disjoint from them
-            // (3rd byte т/п vs ш/л/н/с/б/д/е/я), so position is free.
-            if let Some(n) = kartmap_len(s) {
-                return Some(n);
-            }
-            prefix_len(s, NE_D0BA)
-        }
-        Some('л') => prefix_len(s, NE_D0BB),
-        Some('м') => {
-            // Pattern-ordered before literals, but disjoint from them
-            // (3rd byte т/п vs ш/л/н/с/б/д/е/я), so position is free.
-            if let Some(n) = kartmap_len(s) {
-                return Some(n);
-            }
-            prefix_len(s, NE_D0BC)
-        }
-        Some('н') => prefix_len(s, NE_D0BD),
-        Some('п') => prefix_len(s, NE_D0BF),
-        Some('р') => prefix_len(s, NE_D180),
-        Some('с') => prefix_len(s, NE_D181),
-        Some('т') => prefix_len(s, NE_D182),
-        Some('ф') => prefix_len(s, NE_D184),
-        Some('ч') => prefix_len(s, NE_D187),
-        Some('я') => prefix_len(s, NE_D18F),
-        Some('і') => prefix_len(s, NE_D196),
-        Some('ў') => prefix_len(s, NE_D19E),
-        // Latin `i` + iwords (last branch of the pattern).
-        Some('i') => {
-            if let Some(n) = match_iwords_len(&s[1..]) {
-                return Some(1 + n);
-            }
-            None
-        }
-        _ => None,
-    }
-}
-
-/// `IA_WORDS` без-entry alternation match length.
-///
-/// Pattern order: `[cons]*[оё]` first, then words (the `i`-branch
-/// last — disjoint from the rest, so dispatch position is free).
-fn ia_bez_alt_len(s: &str) -> Option<usize> {
-    if let Some(n) = cons_o_len(s) {
-        return Some(n);
-    }
-    match s.chars().next() {
-        Some('б') => prefix_len(s, BEZ_D0B1),
-        Some('в') => prefix_len(s, BEZ_D0B2),
-        Some('г') => prefix_len(s, BEZ_D0B3),
-        Some('д') => prefix_len(s, BEZ_D0B4),
-        Some('е') => prefix_len(s, BEZ_D0B5),
-        Some('к') => {
-            // Pattern-ordered before literals, but disjoint from them
-            // (3rd byte т/п vs ш/л/н/с/б/д/е/я), so position is free.
-            if let Some(n) = kartmap_len(s) {
-                return Some(n);
-            }
-            prefix_len(s, BEZ_D0BA)
-        }
-        Some('л') => prefix_len(s, BEZ_D0BB),
-        Some('м') => {
-            // Pattern-ordered before literals, but disjoint from them
-            // (3rd byte т/п vs ш/л/н/с/б/д/е/я), so position is free.
-            if let Some(n) = kartmap_len(s) {
-                return Some(n);
-            }
-            prefix_len(s, BEZ_D0BC)
-        }
-        Some('н') => prefix_len(s, BEZ_D0BD),
-        Some('п') => prefix_len(s, BEZ_D0BF),
-        Some('р') => prefix_len(s, BEZ_D180),
-        Some('с') => prefix_len(s, BEZ_D181),
-        Some('т') => prefix_len(s, BEZ_D182),
-        Some('ф') => prefix_len(s, BEZ_D184),
-        Some('ц') => prefix_len(s, BEZ_D186),
-        Some('ч') => prefix_len(s, BEZ_D187),
-        Some('ш') => prefix_len(s, BEZ_D188),
-        Some('я') => prefix_len(s, BEZ_D18F),
-        Some('і') => prefix_len(s, BEZ_D196),
-        Some('ў') => prefix_len(s, BEZ_D19E),
-        // Latin `i` + iwords (last branch of the pattern).
-        Some('i') => {
-            if let Some(n) = match_iwords_len(&s[1..]) {
-                return Some(1 + n);
-            }
-            None
-        }
-        _ => None,
-    }
-}
-
-#[cfg(test)]
-const ALL_NE_GROUPS: &[&[&str]] = &[
-    NE_D0B1, NE_D0B2, NE_D0B3, NE_D0B4, NE_D0B7, NE_D0BA, NE_D0BB, NE_D0BC, NE_D0BD, NE_D0BF,
-    NE_D180, NE_D181, NE_D182, NE_D184, NE_D187, NE_D18F, NE_D196, NE_D19E,
-];
-#[cfg(test)]
-const ALL_BEZ_GROUPS: &[&[&str]] = &[
-    BEZ_D0B1, BEZ_D0B2, BEZ_D0B3, BEZ_D0B4, BEZ_D0B5, BEZ_D0BA, BEZ_D0BB, BEZ_D0BC, BEZ_D0BD,
-    BEZ_D0BF, BEZ_D180, BEZ_D181, BEZ_D182, BEZ_D184, BEZ_D186, BEZ_D187, BEZ_D188, BEZ_D18F,
-    BEZ_D196, BEZ_D19E,
-];
 
 /// ` ...[ая]ў | ну␣` lookahead of the `б[ея]з` / `(пра|цера)?з` rules.
 ///
@@ -604,33 +157,16 @@ fn is_prep(s: &str) -> bool {
     PREPS.iter().any(|p| s.starts_with(p))
 }
 
-/// One `IA_WORDS` entry as a manual pass: ` не`/` без` + ` \(?ALT` capture.
+/// `IA_WORDS` replacement, now driven by `GrammarDB` stress data.
 ///
-/// Equivalent to the dict entry (` ня$1` / ` бяз$1`): the head becomes
-/// `repl`, the captured ` ␣[(]?ALT` is copied verbatim, and scanning
-/// resumes after it (consuming semantics — a later anchor inside the
-/// capture is skipped by this pass, like `replace_all`).
-///
-/// `IA_WORDS` without the regex engine or the JSON file: `не`-entry, then
-/// `без`-entry, like the compiled dict order.
-///
-/// Both entries run in ONE scan: the anchors (` не` vs ` без`) are
-/// disjoint (2nd byte `н` vs `б`), replacements create no new anchors
-/// (` ня`/` бяз` contain neither head), and a match consumes its whole
-/// capture in both orders — so merged == sequential, minus one full
-/// scan plus the intermediate `String`.
-///
-/// At a `не`-before-`без` position the entry order is preserved anyway.
-///
-/// One head entry: (anchor, replacement, tail-length probe).
-type HeadRule<'a> = (&'a str, &'a str, fn(&str) -> Option<usize>);
-
+/// ` не`/` без` become ` ня`/` бяз` when the following word has stress on
+/// its first syllable. The word set comes from the verified `GrammarDB`
+/// release (see `crate::dict::grammardb`); the old hand-maintained prefix
+/// lists are gone. Both heads are handled in one scan: anchors are disjoint
+/// and a match consumes its whole word, so merged == sequential.
 pub(crate) fn ia_words(text: &str) -> String {
-    const HEADS: &[HeadRule<'_>] = &[
-        (" не", " ня", ia_ne_alt_len),
-        (" без", " бяз", ia_bez_alt_len),
-    ];
-    if !HEADS.iter().any(|(head, _, _)| text.contains(head)) {
+    const HEADS: &[(&str, &str)] = &[(" не", " ня"), (" без", " бяз")];
+    if !HEADS.iter().any(|(head, _)| text.contains(head)) {
         return text.to_string();
     }
     let bytes = text.as_bytes();
@@ -641,19 +177,25 @@ pub(crate) fn ia_words(text: &str) -> String {
     while i < len {
         if bytes[i] == b' ' {
             let mut done = false;
-            for (head, repl, alt_len) in HEADS {
+            for (head, repl) in HEADS {
                 if !text[i..].starts_with(head) {
                     continue;
                 }
-                // Disjoint 2nd byte: the other head cannot match at `i`,
-                // so a failed tail means no match here at all.
+                // Disjoint 2nd byte: the other head cannot match at `i`.
                 let after = i + head.len();
                 if after < len && bytes[after] == b' ' {
                     let mut p = after + 1;
                     if p < len && bytes[p] == b'(' {
                         p += 1;
                     }
-                    if let Some(n) = alt_len(&text[p..]) {
+                    // Prepositions are never preceded by `ня`/`бяз`, even
+                    // when GrammarDB lists them with first-syllable stress.
+                    // The original generic rule had this guard; the old
+                    // hand-made word list simply didn't contain prepositions.
+                    if is_prep(&text[p..]) {
+                        break;
+                    }
+                    if let Some(n) = crate::dict::grammardb::first_stressed_prefix(&text[p..]) {
                         let end = p + n;
                         out.push_str(&text[flush..i]);
                         out.push_str(repl);
@@ -788,18 +330,15 @@ pub(crate) fn end_z_soften_and_nia_biaz(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::{
-        cons_o_len, end_z_soften_and_nia_biaz, has_acute, has_nu_imlau, has_phonetic_word,
-        ia_bez_alt_len, ia_ne_alt_len, is_prep, kartmap_len, ALL_BEZ_GROUPS, ALL_NE_GROUPS,
+        end_z_soften_and_nia_biaz, explicit_pass, has_acute, has_nu_imlau, has_phonetic_word,
+        ia_words, is_prep,
     };
 
-    // Oracle: original impl (fancy IA dict + 4 explicit regexes),
-    // inlined so tests survive `iawords.json` removal.
-    fn fancy_end_z(text: &str) -> String {
-        use super::super::fancy_test::{fancy_replace_all, FancyDict};
-        static P0: &str = r" не( \(?(?:[бвгджзйклмнпрстфхцчшўьʼ]*[оё]|(?:вы)?(?:бач[ауы]|бег[ла]|блыта[юц]|брал[аі]|буд(?:зе|у(?:ць|чы)?) |ваш|веда(?:л[аі]|ць|ю(?:ць|чы)?|ў)|дума(?:л[аі]|ць|ю(?:ць|чы)?|ў)|дур(?:[ауы]|ай|ань|ня[ўм]?| )|зна(?:е|л[аі]|ць|ю(?:ць|чы)?)|кла(?:д |л|ў)|ма(?:е|ючы|ю(?:ць|чы)?)|ме(?:л|ў|ць)|мы(?:ц|л[аі])|нейк|пі(?:са|шу)(?:цц|чы|ць )?|ў?пэўн|ска(?:ж(?:а|уць)|за )|спал[аі]|спра[вў]|трэба |чу[елўцю])|веды|веліч|вы(?:раш|гар|пад|[дп]ал[еіяю])|гор(?:ш|ай)|гу(?:к|чн|ст)|дрэнн|зьбег|іхн|карт\S{0,4}[ \)]|каш(?:ай?|амі|у|ы) |лёгк|літар|лішн|(?:мен|бол|леп)(?:ш|ей)|мап\S{0,4}[ \)]|медз|мякк|наш(?:[аы]я|ую|ых)|прыйдзеш|руш[аы]|ста(?:ў|не|нуць|л[аі])|таго|тое|тыя|ўвод|ўс[еёя]|фарб(?:а(?:ў|мі)?|у|ы)? |ян |i(?:́|біс|бсэн|в[аеоы] |верс|вал[гз]|гар|грышч|грэк|дал|дыш|жыц|канапіс|кань?н|ка[цўл]|каў[кц]|кл(ыя?|а([яей]|га|му)|ую) |ксі|леус|л(іст| )|лістас|льк|м |мант|мась?ц|мбры[кч]|менна |мідж|мпар[тц]|мпульс[аеуы]|нахадз|нды([ійюя] |ев)|ндэкс(а(ў|мі?)? |[еуыі])|н[еі][ейяю]|нк([аіу])|нтэрым|нфікс|нфімум|ншась?ц|нш(а[ейя]?|ага|аму|ась?ц|ую|ы(мі?|х|я)?) |псілан|р([аыу]|а[мхйў]|амі|) |рад|рбіс|рмас|рха|рыс |скарк|скарак|скра|скравец|скрачк|ста |с[нт]ась?ц|сь?ці[нк]|та[р ]|тры|х(ны[хя]?|ную|на[яей])?|ць?він|шыяс)))";
-        static P1: &str = r" без( \(?(?:[бвгджзйклмнпрстфхцчшўьʼ]*[оё]|(?:вы)?(?:клад[ау]|мела |мытых|піса[нц]|ска(?:жа|жуць|за) |спал[аі]|чу[елўцю])|ваш|ведаў|велічы|выраш|вы[дп]але|выпад|гор(?:ш|ай)|гу(?:к|чн|ст)|дрэнн|іхн|карт\S{0,4}[ \)]|каш(?:ы|аў) |лёгк|літар|лішн|медз|(?:мен|бол|леп|ш|ей)|мап\S{0,4}[ \)]|мякк|нейк|наш(?:ую|ых)|пішучы|руша|стаў|таго|ўвод|ўс[еёя]|фарб(?:аў|ы)? |цукр[ау] |ян|i(?:́|біс|бсэн|в[аеоы] |верс|вал[гз]|гар|грышч|грэк|дал|дыш|жыц|канапіс|кань?н|ка[цўл]|каў[кц]|кл(ыя?|а([яей]|га|му)|ую) |ксі|леус|л(іст| )|лістас|льк|м |мант|мась?ц|мбры[кч]|менна |мідж|мпар[тц]|мпульс[аеуы]|нахадз|нды([ійюя] |ев)|ндэкс(а(ў|мі?)? |[еуыі])|н[еі][ейяю]|нк([аіу])|нтэрым|нфікс|нфімум|ншась?ц|нш(а[ейя]?|ага|аму|ась?ц|ую|ы(мі?|х|я)?) |псілан|р([аыу]|а[мхйў]|амі|) |рад|рбіс|рмас|рха|рыс |скарк|скарак|скра|скравец|скрачк|ста |с[нт]ась?ц|сь?ці[нк]|та[р ]|тры|х(ны[хя]?|ную|на[яей])?|ць?він|шыяс)))";
-        let dict = FancyDict::new(&[(P0, " ня$1"), (P1, " бяз$1")]);
-        let mut t = dict.replace_all(text);
+    // Oracle for the four *generic* rules only. The word list is now data
+    // driven (GrammarDB), so it is tested separately below.
+    fn fancy_explicit(text: &str) -> String {
+        use super::super::fancy_test::fancy_replace_all;
+        let mut t = text.to_string();
         for (pat, rep) in [
             (
                 r" не (?=[бвгджзйклмнпрстфхцчшўьʼ]*.\u{301}|[бвгджзйклмнпрстфхцчшўьʼ]*[аеёіоуыэюя][бвгджзйклмнпрстфхцчшўьʼ]* )(?!а[бд]? |б[ея]зь? |[дз]а |д?ля |дзеля |[нп]ад? |пр[аы] |празь? |у |церазь? )",
@@ -818,117 +357,12 @@ mod tests {
         t
     }
 
-    fn check(input: &str) {
+    fn check_explicit(input: &str) {
         assert_eq!(
-            end_z_soften_and_nia_biaz(input),
-            fancy_end_z(input),
+            explicit_pass(input),
+            fancy_explicit(input),
             "input: {input:?}"
         );
-    }
-
-    #[test]
-    fn all_ia_ne_literals() {
-        for group in ALL_NE_GROUPS {
-            for w in *group {
-                check(&format!("не {w}"));
-                check(&format!("не ({w}"));
-                check(&format!("x не {w} y"));
-            }
-        }
-    }
-
-    #[test]
-    fn all_ia_bez_literals() {
-        for group in ALL_BEZ_GROUPS {
-            for w in *group {
-                check(&format!("без {w}"));
-                check(&format!("без ({w}"));
-                check(&format!("x без {w} y"));
-            }
-        }
-    }
-
-    #[test]
-    fn ia_branch1_stressed_o() {
-        // `[cons]*[оё]`: consonant run (possibly empty) + о/ё.
-        for w in [
-            "во",
-            "го",
-            "до",
-            "о",
-            "ё",
-            "сон",
-            "мост",
-            "восень",
-            "(во",
-            "зло",
-        ] {
-            check(&format!("не {w}"));
-            check(&format!("без {w}"));
-        }
-        // Not о/ё after the run: no branch-1 match (words may still match).
-        for w in ["ва", "ве", "на", "ма", "ба"] {
-            check(&format!("не {w}"));
-            check(&format!("без {w}"));
-        }
-    }
-
-    #[test]
-    fn ia_kart_map_specials() {
-        for w in [
-            "карта ",
-            "карт ",
-            "карт)",
-            "карт12 ",
-            "карт1234 ",
-            "мапа ",
-            "мап)",
-            "мап12 ",
-            "мап1234 ",
-        ] {
-            check(&format!("не {w}x"));
-            check(&format!("без {w}x"));
-        }
-        // 5+ non-spaces: `\S{0,4}` can't reach the delimiter.
-        for w in ["карт12345 ", "мап12345 ", "карт12)"] {
-            check(&format!("не {w}x"));
-            check(&format!("без {w}x"));
-        }
-        // `карт1234 ` SHOULD match (4 \S + space).
-        check("не карт1234 x");
-    }
-
-    #[test]
-    fn ia_latin_i_branch() {
-        // Latin `i` + iwords (note: Cyrillic `і` does NOT take this branch).
-        for w in ["iбіс", "iх", "iва ", "iм ", "iр ", "iхны", "i\u{301}"] {
-            check(&format!("не {w}"));
-            check(&format!("без {w}"));
-        }
-        for w in ["iб", "ix", "iмама", "ікус"] {
-            check(&format!("не {w}"));
-            check(&format!("без {w}"));
-        }
-    }
-
-    #[test]
-    fn ia_no_match_basics() {
-        for input in [
-            "",
-            "не",
-            "без",
-            "не ",
-            "без ",
-            "небо",
-            "безь",
-            " ане ",
-            "не а",
-            "не ма",
-            "без ма",
-            "не  веды",
-        ] {
-            check(input);
-        }
     }
 
     #[test]
@@ -940,16 +374,14 @@ mod tests {
             "не ста́ну",
             "не ста\u{301}ну",
             "не веды",
-            "не буду",
             "не буду ",
         ] {
-            check(input);
+            check_explicit(input);
         }
     }
 
     #[test]
     fn explicit_prep_blacklist() {
-        // Prepositions block the generic `не → ня`.
         for prep in [
             "а",
             "аб",
@@ -975,11 +407,8 @@ mod tests {
             "цераз",
             "церазь",
         ] {
-            check(&format!("не {prep} x"));
+            check_explicit(&format!("не {prep} x"));
         }
-        // ...but IA words still fire through the blacklist.
-        check("не веды");
-        check("не буду ");
     }
 
     #[test]
@@ -994,7 +423,7 @@ mod tests {
             "без клубных",
             "без  ма",
         ] {
-            check(input);
+            check_explicit(input);
         }
     }
 
@@ -1021,14 +450,12 @@ mod tests {
             "праз",
             "без",
         ] {
-            check(input);
+            check_explicit(input);
         }
     }
 
     #[test]
     fn consumption_order() {
-        // Trailing-space captures are consumed: the inner anchor is skipped
-        // by the same pass (later passes still see it — like the original).
         for input in [
             "не буду не ма",
             "не буду без ведаў",
@@ -1039,54 +466,48 @@ mod tests {
             "не трэба не ма",
             "не кашамі не ма",
         ] {
-            check(input);
+            check_explicit(input);
         }
     }
 
     #[test]
-    fn phonetic_regression() {
-        // Cases from the integration suite's phonetic pipeline.
-        for input in [
-            "я і смяяўся",
-            "не маю часу",
-            "без вокнаў",
-            "без імглаў",
-            "праз імглаў",
-            "бязь імглаў",
-            "не дурань",
-            "не справімся",
-            "не выгарыць",
-            "не збегчы",
-            "не стану",
-            "без клубных",
-            "не ста\u{301}ну",
-            "без клу\u{301}бных",
+    fn ia_words_from_grammardb() {
+        // First-syllable stress comes from the GrammarDB release data.
+        for (input, expected) in [
+            (" не веды", " ня веды"),
+            (" не буду", " ня буду"),
+            (" не мост", " ня мост"),
+            (" не (веды", " ня (веды"),
+            (" не стану", " ня стану"),
+            (" не зробіш", " ня зробіш"),
+            (" без ведаў", " бяз ведаў"),
+            (" без клубных", " бяз клубных"),
+            ("x не веды y", "x ня веды y"),
+            // Not first-stressed in GrammarDB → unchanged.
+            (" не імглаў", " не імглаў"),
+            (" не забудзьцеся", " не забудзьцеся"),
+            (" без імглаў", " без імглаў"),
+            ("не", "не"),
+            (" не ", " не "),
         ] {
-            check(input);
+            assert_eq!(ia_words(input), expected, "input: {input:?}");
         }
+    }
+
+    #[test]
+    fn full_pipeline_uses_stress_data() {
+        assert_eq!(end_z_soften_and_nia_biaz(" не веды"), " ня веды");
+        assert_eq!(end_z_soften_and_nia_biaz(" не мост"), " ня мост");
+        assert_eq!(end_z_soften_and_nia_biaz(" без ведаў"), " бяз ведаў");
     }
 
     #[test]
     fn helpers() {
-        assert_eq!(cons_o_len("во"), Some(4));
-        assert_eq!(cons_o_len("о"), Some(2));
-        assert_eq!(cons_o_len("ё"), Some(2));
-        assert_eq!(cons_o_len("ва"), None);
-        assert_eq!(cons_o_len("в"), None);
-        assert_eq!(cons_o_len(""), None);
-        assert_eq!(cons_o_len("сон"), Some(4));
-        assert_eq!(kartmap_len("карта "), Some(11));
-        assert_eq!(kartmap_len("карт)"), Some(9));
-        assert_eq!(kartmap_len("карт1234 "), Some(13));
-        assert_eq!(kartmap_len("карт12345 "), None);
-        assert_eq!(kartmap_len("карт"), None);
-        assert_eq!(kartmap_len("мап)"), Some(7));
-        assert_eq!(kartmap_len("мапа"), None);
         assert!(has_acute("ма\u{301}"));
         assert!(has_acute("вма\u{301}x"));
         assert!(!has_acute("ма"));
         assert!(!has_acute(""));
-        assert!(!has_acute("́"));
+        assert!(!has_acute("\u{301}"));
         assert!(has_phonetic_word("ма "));
         assert!(has_phonetic_word("мост "));
         assert!(has_phonetic_word("а "));
@@ -1104,12 +525,5 @@ mod tests {
         assert!(!has_nu_imlau("ну"));
         assert!(!has_nu_imlau(" іх"));
         assert!(!has_nu_imlau(""));
-        assert_eq!(ia_ne_alt_len("веды"), Some(8));
-        assert_eq!(ia_ne_alt_len("во"), Some(4));
-        assert_eq!(ia_ne_alt_len("(во"), None);
-        assert_eq!(ia_ne_alt_len("ма"), None);
-        assert_eq!(ia_bez_alt_len("ведаў"), Some(10));
-        assert_eq!(ia_bez_alt_len("ш"), Some(2));
-        assert_eq!(ia_bez_alt_len("ма"), None);
     }
 }
