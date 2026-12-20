@@ -24,6 +24,7 @@ on:
 # Default read-only; the GitHub-release job widens this to `write`.
 permissions:
   contents: read
+  id-token: write
 
 jobs:
   setup:
@@ -306,6 +307,8 @@ jobs:
         with:
           workspaces: taraskevizer-rs
           key: publish
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
       - name: cargo publish (taraskevizer, then tarask)
         working-directory: taraskevizer-rs
         run: |
@@ -316,6 +319,8 @@ jobs:
             sleep 20
           done
           cargo publish --locked -p tarask
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
 
       - run: |
           curl -XPOST -u "${{secrets.PAT_USERNAME}}:${{secrets.PAT_TOKEN}}" -H "Accept: application/vnd.github.everest-preview+json" -H "Content-Type: application/json" https://api.github.com/repos/GooseOb/taraskevizatar/actions/workflows/build.yml/dispatches --data '{"ref": "main"}'
