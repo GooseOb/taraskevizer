@@ -8,6 +8,8 @@ workflow extracts the section matching the tag and prepends it to the release
 body. `generate_release_notes` stays on, so GitHub still appends the
 auto-generated compare link below it.
 
+## [Unreleased]
+
 ## [11.0.7]
 
 ### Fixed
@@ -112,4 +114,12 @@ auto-generated compare link below it.
 - If used as a JS library (WASM module), might be slower on small inputs due to the overhead of crossing the WASM boundary.
 - Conversion of 10MB Wikipedia slice in browser is 3-4x faster than the JS implementation.
 
+[Unreleased]: https://github.com/GooseOb/taraskevizer/compare/v11.0.7...HEAD
+[11.0.7]: https://github.com/GooseOb/taraskevizer/compare/v11.0.6...v11.0.7
+[11.0.6]: https://github.com/GooseOb/taraskevizer/compare/v11.0.5...v11.0.6
+[11.0.5]: https://github.com/GooseOb/taraskevizer/compare/v11.0.4...v11.0.5
+[11.0.4]: https://github.com/GooseOb/taraskevizer/compare/v11.0.3...v11.0.4
+[11.0.3]: https://github.com/GooseOb/taraskevizer/compare/v11.0.2...v11.0.3
+[11.0.2]: https://github.com/GooseOb/taraskevizer/compare/v11.0.1...v11.0.2
+[11.0.1]: https://github.com/GooseOb/taraskevizer/compare/v11.0.0...v11.0.1
 [11.0.0]: https://github.com/GooseOb/taraskevizer/compare/v10.4.24...v11.0.0
