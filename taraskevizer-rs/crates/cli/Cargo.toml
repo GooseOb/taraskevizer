@@ -1,12 +1,11 @@
 [package]
 name = "tarask"
-version = "11.0.7"
+version = "11.1.0"
 edition = "2021"
-rust-version = "1.73"
+rust-version = "1.100"
 description = "CLI for taraskevizer — Belarusian orthography converter"
 license = "MIT"
 repository = "https://github.com/GooseOb/taraskevizer"
-homepage = "https://gooseob.github.io/taraskevizer/"
 documentation = "https://gooseob.github.io/taraskevizer/"
 readme = "../../../README.md"
 keywords = ["belarusian", "taraskevica", "orthography", "transliteration", "cli"]
@@ -20,7 +19,6 @@ path = "src/main.rs"
 taraskevizer = { version = "11.0.4", path = "../core" }
 clap = { version = "4", features = ["derive"] }
 rayon = "1"
-num_cpus = "1"
 
 [lints]
 workspace = true

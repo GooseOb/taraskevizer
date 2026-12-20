@@ -103,7 +103,7 @@ mod tests {
     }
 
     fn assert_chunks_valid(text: &str, chunks: &[(usize, usize)]) {
-        assert!(!chunks.is_empty());
+        assert_ne!(chunks, []);
         assert_eq!(chunks[0].0, 0);
         assert_eq!(chunks.last().unwrap().1, text.len());
         for w in chunks.windows(2) {

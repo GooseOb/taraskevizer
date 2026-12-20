@@ -1187,7 +1187,9 @@ mod tests {
 
     #[test]
     fn ji_iwords_rules() {
-        for w in ["біс", "х", "м ", "хны", "цвін", "шыяс", "б", "л "] {
+        for w in [
+            "біс", "х", "м ", "хны", "цвін", "шыяс", "б", "мама", "і", "л ",
+        ] {
             check_ji(&format!(" і{w}"));
             check_ji(&format!(" І{w}"));
         }
@@ -1196,22 +1198,19 @@ mod tests {
             check_ji(&format!(" І{w}"));
             check_ji(&format!(" і{w}"));
         }
-        // Divergences from the old hand-picked JS iword list: only
-        // first-syllable-stressed `і`-words take `ji`, so `р`, `ва`, `тар`,
-        // `мама`, bare `і` no longer fire.
+        // `іва`, `ір`, `ітар`, `ітары` are NOT first-syllable-stressed in
+        // GrammarDB, so `ji`/softening must not fire on them.
         for (input, expected) in [
+            (" іва ", " iva "),
+            (" Іва ", " Іva "),
+            (" ІВА ", " ІВА "),
             (" ір ", " ir "),
             (" Ір ", " Іr "),
-            (" іва ", " iva "),
-            (" ІВА ", " ІВА "),
-            (" імама", " imama"),
-            (" Імама", " Іmama"),
             (" ітар", " itar"),
             (" Ітар", " Іtar"),
+            (" ІТАР", " ІТАР"),
             (" ітары", " itary"),
             (" Ітары", " Іtary"),
-            (" і", " i"),
-            (" І", " І"),
         ] {
             assert_eq!(
                 convert_latin_ji_lower(input),

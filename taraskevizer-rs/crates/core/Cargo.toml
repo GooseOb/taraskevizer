@@ -1,12 +1,11 @@
 [package]
 name = "taraskevizer"
-version = "11.0.7"
+version = "11.1.0"
 edition = "2021"
-rust-version = "1.73"
+rust-version = "1.100"
 description = "Belarusian orthography converter (Narkamauka → Taraskevica)"
 license = "MIT"
 repository = "https://github.com/GooseOb/taraskevizer"
-homepage = "https://gooseob.github.io/taraskevizer/"
 documentation = "https://gooseob.github.io/taraskevizer/"
 readme = "../../../README.md"
 keywords = ["belarusian", "taraskevica", "orthography", "transliteration", "text-processing"]

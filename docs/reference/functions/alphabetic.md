@@ -7,7 +7,7 @@ title: "alphabetic"
 
 > **alphabetic**(`text`, `config?`): `string`
 
-Defined in: [index.ts:47](https://github.com/GooseOb/taraskevizer/blob/c78c0da7d5181f2ba0cd8daccdfa355e72aab816/src/index.ts#L47)
+Defined in: [index.ts:47](https://github.com/GooseOb/taraskevizer/blob/accbfd7698c2945f362e31f77bad567c93a36e41/src/index.ts#L47)
 
 Alphabet-only conversion (no Taraskevization).
 

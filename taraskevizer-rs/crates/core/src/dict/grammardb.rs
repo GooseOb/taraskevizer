@@ -12,7 +12,7 @@
 //! searches (the rare word-boundary/uppercase paths allocate a small temporary
 //! buffer) and need no third-party crate.
 
-use std::sync::OnceLock;
+use std::sync::LazyLock;
 
 const FIRST_STRESSED_SRC: &str = include_str!("data/first_stressed.txt");
 const IWORDS_SRC: &str = include_str!("data/iwords.txt");
@@ -105,25 +105,6 @@ impl WordSet {
         self.position(word).is_ok()
     }
 
-    /// Byte length of the longest dictionary word that is a prefix of `s`,
-    /// or `None`. Only the first `max_word_bytes` of `s` are inspected.
-    fn longest_prefix(&self, s: &str) -> Option<usize> {
-        let mut limit = s.len().min(self.max_word_bytes);
-        while !s.is_char_boundary(limit) {
-            limit -= 1;
-        }
-        let s = &s[..limit];
-        if self.contains(s) {
-            return Some(s.len());
-        }
-        for (i, _) in s.char_indices().rev() {
-            if i > 0 && self.contains(&s[..i]) {
-                return Some(i);
-            }
-        }
-        None
-    }
-
     /// Lowercase the bounded prefix of `s` before probing the (lowercased)
     /// set — the ` і/І(?=iwords)` latinJi rule has a separate uppercase branch.
     fn longest_prefix_upper(&self, s: &str) -> Option<usize> {
@@ -135,9 +116,11 @@ impl WordSet {
         self.longest_word_prefix(&lower)
     }
 
-    /// Like [`Self::longest_prefix`], but the match must end at a word
-    /// boundary (next char is not a letter). Without it, short words like
-    /// `і` or `м` would match inside every `і…`/`мама…` prefix.
+    /// Byte length of the longest dictionary word that prefixes `s` and ends
+    /// at a word boundary (next char is not a letter). Only the first
+    /// `max_word_bytes` of `s` are inspected. Without the boundary check,
+    /// short words like `і` or `м` would match inside every `і…`/`мама…`
+    /// prefix.
     fn longest_word_prefix(&self, s: &str) -> Option<usize> {
         let mut limit = s.len().min(self.max_word_bytes);
         while !s.is_char_boundary(limit) {
@@ -164,41 +147,33 @@ impl WordSet {
     }
 }
 
-static FIRST: OnceLock<WordSet> = OnceLock::new();
-static IWORDS: OnceLock<WordSet> = OnceLock::new();
-
-fn first() -> &'static WordSet {
-    FIRST.get_or_init(|| WordSet::new(FIRST_STRESSED_SRC))
-}
-
-fn iwords() -> &'static WordSet {
-    IWORDS.get_or_init(|| WordSet::new(IWORDS_SRC))
-}
+static FIRST: LazyLock<WordSet> = LazyLock::new(|| WordSet::new(FIRST_STRESSED_SRC));
+static IWORDS: LazyLock<WordSet> = LazyLock::new(|| WordSet::new(IWORDS_SRC));
 
 /// Whether `word` has stress on its first syllable in `GrammarDB`.
 #[cfg(test)]
 #[must_use]
 pub(crate) fn is_first_stressed(word: &str) -> bool {
-    first().contains(word)
+    FIRST.contains(word)
 }
 
 /// Longest first-syllable-stressed word that prefixes `s` at a word
 /// boundary (bytes). See [`WordSet::longest_word_prefix`].
 #[must_use]
 pub(crate) fn first_stressed_prefix(s: &str) -> Option<usize> {
-    first().longest_word_prefix(s)
+    FIRST.longest_word_prefix(s)
 }
 
 /// Longest i-word that prefixes `s` (bytes).
 #[must_use]
 pub(crate) fn iword_prefix(s: &str) -> Option<usize> {
-    iwords().longest_word_prefix(s)
+    IWORDS.longest_word_prefix(s)
 }
 
 /// Longest uppercase i-word that prefixes `s` (bytes).
 #[must_use]
 pub(crate) fn iword_prefix_upper(s: &str) -> Option<usize> {
-    iwords().longest_prefix_upper(s)
+    IWORDS.longest_prefix_upper(s)
 }
 
 #[cfg(test)]
@@ -207,7 +182,7 @@ mod tests {
 
     #[test]
     fn sets_are_sorted_and_unique() {
-        for set in [first(), iwords()] {
+        for set in [&FIRST, &IWORDS] {
             for i in 1..set.len() {
                 assert!(set.word(i - 1) < set.word(i), "unsorted at {i}");
             }

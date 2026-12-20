@@ -238,8 +238,13 @@ fn refinalize(entries: &[(&'static str, &'static str)], log_path: &str, dump: &s
         .filter(|s| !s.is_empty())
         .map(|s| s.parse().expect("int"))
         .collect();
-    assert!(nums.len() % 2 == 0, "pairs");
-    let mut accepted: Vec<(usize, usize)> = nums.chunks_exact(2).map(|c| (c[0], c[1])).collect();
+    assert!(nums.len().is_multiple_of(2), "pairs");
+    let mut accepted: Vec<(usize, usize)> = nums
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|c| (c[0], c[1]))
+        .collect();
     // Pre-proven safe (each merged alone with zero diffs; also baked into
     // every candidate test): keep them merged in the final file.
     for t in [(1268, 1271), (1271, 1302), (1329, 1415)] {

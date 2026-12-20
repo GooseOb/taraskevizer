@@ -10,6 +10,8 @@ auto-generated compare link below it.
 
 ## [Unreleased]
 
+## [11.1.0]
+
 ### Changed
 
 - Nia/Biaz, i-to-ji and palatalization before it now use stress markers from GrammarDB instead of hand-rolled lists of words with first syllable stressed.
@@ -118,7 +120,8 @@ auto-generated compare link below it.
 - If used as a JS library (WASM module), might be slower on small inputs due to the overhead of crossing the WASM boundary.
 - Conversion of 10MB Wikipedia slice in browser is 3-4x faster than the JS implementation.
 
-[Unreleased]: https://github.com/GooseOb/taraskevizer/compare/v11.0.7...HEAD
+[Unreleased]: https://github.com/GooseOb/taraskevizer/compare/v11.1.0...HEAD
+[11.1.0]: https://github.com/GooseOb/taraskevizer/compare/v11.0.7...v11.1.0
 [11.0.7]: https://github.com/GooseOb/taraskevizer/compare/v11.0.6...v11.0.7
 [11.0.6]: https://github.com/GooseOb/taraskevizer/compare/v11.0.5...v11.0.6
 [11.0.5]: https://github.com/GooseOb/taraskevizer/compare/v11.0.4...v11.0.5

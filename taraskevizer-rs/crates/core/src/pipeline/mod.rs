@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 mod steps;
 
 pub use self::steps::*;
@@ -20,18 +22,10 @@ fn build_batched_dict_matcher(
     CompiledDict::new_batched_preparsed(raw, templates)
 }
 
-// `LazyLock` is only stable since Rust 1.80; the crate declares MSRV 1.73,
-// so use `OnceLock` (stable since 1.70) with explicit initialization.
-static WORD_LIST: std::sync::OnceLock<CompiledDict> = std::sync::OnceLock::new();
-static PHONETIC: std::sync::OnceLock<CompiledDict> = std::sync::OnceLock::new();
-
-pub(crate) fn word_list() -> &'static CompiledDict {
-    WORD_LIST.get_or_init(|| build_batched_dict_matcher(WORD_LIST_ENTRIES, WORD_LIST_TEMPLATES))
-}
-
-pub(crate) fn phonetic() -> &'static CompiledDict {
-    PHONETIC.get_or_init(|| build_batched_dict_matcher(PHONETIC_ENTRIES, PHONETIC_TEMPLATES))
-}
+static WORD_LIST: LazyLock<CompiledDict> =
+    LazyLock::new(|| build_batched_dict_matcher(WORD_LIST_ENTRIES, WORD_LIST_TEMPLATES));
+static PHONETIC: LazyLock<CompiledDict> =
+    LazyLock::new(|| build_batched_dict_matcher(PHONETIC_ENTRIES, PHONETIC_TEMPLATES));
 
 /// One working word: either a byte range into the backing buffer (no
 /// allocation) or an owned replacement for words changed by

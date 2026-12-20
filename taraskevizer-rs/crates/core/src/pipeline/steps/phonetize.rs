@@ -1,5 +1,5 @@
 use crate::{
-    pipeline::{phonetic, PipelineContext},
+    pipeline::{PipelineContext, PHONETIC},
     text::{end_z_soften_and_nia_biaz, ia_words, soften},
 };
 
@@ -10,6 +10,6 @@ pub fn step_phonetize(ctx: &mut PipelineContext) {
     *t = ia_words(t);
     *t = soften(t);
     // Borrowed when the phonetic dict is a no-op (no per-batch clones).
-    let dict = phonetic().replace_all_cow(t);
+    let dict = PHONETIC.replace_all_cow(t);
     *t = end_z_soften_and_nia_biaz(dict.as_ref());
 }

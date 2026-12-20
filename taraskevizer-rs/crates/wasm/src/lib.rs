@@ -757,7 +757,7 @@ mod tests {
             + &"экалёгія краін Сярэдняй Азіі. ".repeat(2000);
         for n in [0, 1, 2, 8, 64] {
             let chunks = reassemble(&text, n);
-            assert!(!chunks.is_empty());
+            assert_ne!(chunks, [] as [String; 0]);
             assert!(chunks.iter().all(|c| !c.is_empty()));
             assert_eq!(chunks.concat(), text, "n = {n}");
         }
