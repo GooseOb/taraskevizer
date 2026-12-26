@@ -33,13 +33,13 @@ the download.
 
 Every release ships standalone `tarask` executables for these platforms:
 
-| OS      | Architecture           | Asset                               |
-| ------- | ---------------------- | ----------------------------------- |
-| Linux   | x64                    | `tarask-x86_64-unknown-linux-gnu`   |
-| Linux   | ARM64                  | `tarask-aarch64-unknown-linux-gnu`  |
-| macOS   | x64 (Intel)            | `tarask-x86_64-apple-darwin`        |
-| macOS   | ARM64 (Apple Silicon)  | `tarask-aarch64-apple-darwin`       |
-| Windows | x64                    | `tarask-x86_64-pc-windows-msvc.exe` |
+| OS      | Architecture          | Asset                               |
+| ------- | --------------------- | ----------------------------------- |
+| Linux   | x64                   | `tarask-x86_64-unknown-linux-gnu`   |
+| Linux   | ARM64                 | `tarask-aarch64-unknown-linux-gnu`  |
+| macOS   | x64 (Intel)           | `tarask-x86_64-apple-darwin`        |
+| macOS   | ARM64 (Apple Silicon) | `tarask-aarch64-apple-darwin`       |
+| Windows | x64                   | `tarask-x86_64-pc-windows-msvc.exe` |
 
 Download the file from
 [GitHub releases](https://github.com/GooseOb/taraskevizer/releases), make it
@@ -135,16 +135,8 @@ tarask
 
 ### Other
 
-| Flag                                             | Description                    |
-| ------------------------------------------------ | ------------------------------ |
-| `-nec`, `--no-escape-caps` (`--not-escape-caps`) | Don't protect capitalized runs |
-| `-nc`, `--no-color`                              | Disable ANSI color wrapping    |
+| Flag                                             | Description                     |
+| ------------------------------------------------ | ------------------------------- |
+| `-nec`, `--no-escape-caps` (`--not-escape-caps`) | Don't protect capitalized runs  |
+| `-nc`, `--no-color`                              | Disable ANSI color wrapping     |
 | `-st`, `--single-thread`                         | Force single-threaded execution |
-
-## Known bugs
-
-### Replacing `не` with `ня`
-
-`Ня` should appear before a word where the first syllable is stressed.
-At the moment there is no reliable way to check whether it is stressed.
-The algorithm applies heuristics, but they do not cover all cases.

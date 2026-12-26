@@ -25,13 +25,27 @@ the converter does what the author intended on those cases.
 
 ## Known limitations
 
-### `не`/`без` → `ня`/`бяз` is a heuristic
+### `не`/`без` → `ня`/`бяз` is GrammarDB-driven, with a heuristic fallback
 
 `ня` is written before a word whose first syllable is stressed, and `не`
-otherwise. The converter has no stress information; it decides with prefix
-lists grouped by first letter in `text/nia_biaz.rs` (`NE_D0B1`, `NE_D0B2`,
-…). Words outside those lists keep `не`/`без`, and some of those conversions
-are wrong.
+otherwise. The converter gets that stress information from
+[GrammarDB](https://github.com/Belarus/GrammarDB):
+only word forms whose stress (U+0301 in the source) falls on the first vowel
+are kept — lowercased, de-stressed and front-coded in
+`dict/data/first_stressed.txt` — and `ia_words` in `text/nia_biaz.rs`
+converts when the following word is in that set, e.g. `не веды` → `ня веды`,
+`без ведаў` → `бяз ведаў`.
+
+Coverage is limited to the exact forms in that set: a following word whose
+form GrammarDB does not list as first-syllable-stressed keeps `не`/`без` on
+this pass, and some of those conversions may be wrong.
+Prepositions (`да`, `за`, `на`, `у`, `праз`, …) are never preceded by
+`ня`/`бяз`, even when GrammarDB lists them with first-syllable stress. A
+generic fallback then runs on the result: it also converts before a word
+carrying an explicit stress mark or matching a short
+consonant–vowel–consonant shape, and adds `ь` to `без`, `праз`/`цераз`
+and `з` before a following `і…[ая]ў` word or `ну` — so not every conversion
+comes from GrammarDB membership alone.
 
 ### Loanword adaptation is exception-driven
 

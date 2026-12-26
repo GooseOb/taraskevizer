@@ -37,7 +37,7 @@ the conversion logic. Everything else is a surface over it:
 | ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
 | `src/`                                      | TypeScript package: `index.ts` (pipelines), `config.ts`, `node.ts`, `bundle.ts`, `cli.ts`, `html-tag-interactions.ts` |
 | `taraskevizer-rs/crates/core/src/pipeline/` | pipeline order and one file per step                                                                                  |
-| `taraskevizer-rs/crates/core/src/dict/`     | word lists, compiled matcher, JSON export                                                                             |
+| `taraskevizer-rs/crates/core/src/dict/`     | word lists, compiled matcher, JSON export, GrammarDB stress sets                                                      |
 | `taraskevizer-rs/crates/core/src/text/`     | the text algorithms called by the steps                                                                               |
 | `taraskevizer-rs/crates/core/examples/`     | corpus tools: `bench`, `resplit`, `bisect`, `gen_dict_json`                                                           |
 | `taraskevizer-rs/crates/core/tests/`        | integration tests through the public API                                                                              |
@@ -143,7 +143,8 @@ written by `gen_dict_json`.
 | ------------------------ | -------------------------------------------------------------- |
 | Alphabet conversion      | `apply_abc.rs`, `convert_latin.rs`, `convert_arabic.rs`        |
 | Assimilative softness    | `soften.rs`                                                    |
-| `не`/`без` and final `з` | `nia_biaz.rs`                                                  |
+| `не`/`без` and final `з` | `nia_biaz.rs`, `dict/grammardb.rs`                             |
+| Stress data (GrammarDB)  | `dict/data/first_stressed.txt`, `tools/gen_grammardb_data.py`  |
 | `і`/`й` and iotacization | `replace_i_by_j.rs`, `iotacize_ji.rs`                          |
 | Apostrophes              | `normalize_apostrophes.rs`, `replace_g_apostrophe.rs`          |
 | `ґ`/`г`                  | `replace_g.rs`                                                 |
@@ -202,6 +203,7 @@ picture see [Accuracy and limitations](/taraskevizer/guides/accuracy/).
 | A word/spelling conversion | `dict/flat_wordlist.rs`, then `resplit`                       |
 | Softening rules            | `text/soften.rs` (and the data it reads)                      |
 | `не`/`ня` behaviour        | `text/nia_biaz.rs`                                            |
+| GrammarDB stress data      | `dict/data/first_stressed.txt` (generated, see header)        |
 | Alphabet tables            | `text/apply_abc.rs`, `convert_latin.rs`, `convert_arabic.rs`  |
 | Pipeline order             | `pipeline/mod.rs`                                             |
 | A config option            | `config.rs`, the WASM parser, and `src/config.ts`             |
