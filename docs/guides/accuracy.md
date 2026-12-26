@@ -25,27 +25,33 @@ the converter does what the author intended on those cases.
 
 ## Known limitations
 
-### `не`/`без` → `ня`/`бяз` is GrammarDB-driven, with a heuristic fallback
+### `не`/`без` → `ня`/`бяз` uses syllable count and GrammarDB stress data
 
-`ня` is written before a word whose first syllable is stressed, and `не`
-otherwise. The converter gets that stress information from
+A following word with one syllable gets the `ня`/`бяз` form directly,
+without looking up its stress, unless it is a preposition. For longer words,
+`ня` is written when the first syllable is stressed and `не` otherwise. The
+converter gets that stress information from
 [GrammarDB](https://github.com/Belarus/GrammarDB):
 only word forms whose stress (U+0301 in the source) falls on the first vowel
 are kept — lowercased, de-stressed and front-coded in
 `dict/data/first_stressed.txt` — and `ia_words` in `text/nia_biaz.rs`
 converts when the following word is in that set, e.g. `не веды` → `ня веды`,
-`без ведаў` → `бяз ведаў`.
+`без ведаў` → `бязь ведаў`. It also accepts `безь` as input and converts it
+to `бязь` under the same conditions.
 
-Coverage is limited to the exact forms in that set: a following word whose
-form GrammarDB does not list as first-syllable-stressed keeps `не`/`без` on
-this pass, and some of those conversions may be wrong.
-Prepositions (`да`, `за`, `на`, `у`, `праз`, …) are never preceded by
-`ня`/`бяз`, even when GrammarDB lists them with first-syllable stress. A
-generic fallback then runs on the result: it also converts before a word
-carrying an explicit stress mark or matching a short
-consonant–vowel–consonant shape, and adds `ь` to `без`, `праз`/`цераз`
-and `з` before a following `і…[ая]ў` word or `ну` — so not every conversion
-comes from GrammarDB membership alone.
+For multi-syllable words, an explicit acute stress mark (U+0301) in the
+following word takes precedence: after the first vowel it marks
+first-syllable stress, even for a form absent from GrammarDB; after a later
+vowel it overrides the unaccented GrammarDB lookup and the conversion is
+skipped.
+
+Coverage is limited to one-syllable words, the first-stressed set and
+explicitly marked forms: a multi-syllable following word that is neither in
+that set nor carries an acute after its first vowel keeps
+`не`/`без`/`безь`, and some of those conversions may be wrong. Prepositions
+(`да`, `за`, `на`, `у`, `праз`, …) are never preceded by `ня`/`бяз`, even
+when they have one syllable or GrammarDB lists them with first-syllable
+stress. There is no heuristic fallback beyond these rules.
 
 ### Loanword adaptation is exception-driven
 

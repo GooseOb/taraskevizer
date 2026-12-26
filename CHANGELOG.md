@@ -10,6 +10,12 @@ auto-generated compare link below it.
 
 ## [Unreleased]
 
+## [11.1.1]
+
+### Fixed
+
+- Some of the cases of nia/biaz were not converted because the stresses from GrammarDB were applied AFTER taraskevization instead of BEFORE.
+
 ## [11.1.0]
 
 ### Changed
@@ -120,7 +126,8 @@ auto-generated compare link below it.
 - If used as a JS library (WASM module), might be slower on small inputs due to the overhead of crossing the WASM boundary.
 - Conversion of 10MB Wikipedia slice in browser is 3-4x faster than the JS implementation.
 
-[Unreleased]: https://github.com/GooseOb/taraskevizer/compare/v11.1.0...HEAD
+[Unreleased]: https://github.com/GooseOb/taraskevizer/compare/v11.1.1...HEAD
+[11.1.1]: https://github.com/GooseOb/taraskevizer/compare/v11.1.0...v11.1.1
 [11.1.0]: https://github.com/GooseOb/taraskevizer/compare/v11.0.7...v11.1.0
 [11.0.7]: https://github.com/GooseOb/taraskevizer/compare/v11.0.6...v11.0.7
 [11.0.6]: https://github.com/GooseOb/taraskevizer/compare/v11.0.5...v11.0.6

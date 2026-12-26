@@ -240,6 +240,8 @@ See [`taraskevizer-rs/THIRD_PARTY_NOTICES.md`](taraskevizer-rs/THIRD_PARTY_NOTIC
 for attribution, changes and the CC BY-SA 4.0 licence that applies to this
 data. The converter source code remains MIT-licensed.
 
-# Replacing `не`/`без` with `ня`/`бяз`
+# Replacing `не`/`без`/`безь` with `ня`/`бяз`/`бязь`
 
-Replacing those words is handled using stress marks from GrammarDB mentioned above.
+Replacing those words converts directly before a non-preposition
+one-syllable word, and otherwise uses stress marks from GrammarDB mentioned
+above or explicit U+0301 stress marks in the input.

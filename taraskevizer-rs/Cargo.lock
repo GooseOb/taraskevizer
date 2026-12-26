@@ -558,7 +558,7 @@ dependencies = [
 
 [[package]]
 name = "tarask"
-version = "11.1.0"
+version = "11.1.1"
 dependencies = [
  "clap",
  "rayon",
@@ -567,7 +567,7 @@ dependencies = [
 
 [[package]]
 name = "taraskevizer"
-version = "11.1.0"
+version = "11.1.1"
 dependencies = [
  "fancy-regex",
  "memchr",
@@ -580,7 +580,7 @@ dependencies = [
 
 [[package]]
 name = "taraskevizer-wasm"
-version = "11.1.0"
+version = "11.1.1"
 dependencies = [
  "getrandom",
  "js-sys",

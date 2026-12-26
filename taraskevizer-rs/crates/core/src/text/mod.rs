@@ -50,7 +50,6 @@ pub(crate) use is_lu::is_lu;
 pub(crate) use is_punct::is_punct;
 pub(crate) use is_punct_or_symbol::is_punct_or_symbol;
 pub(crate) use is_spaced_cluster_char::is_spaced_cluster_char;
-pub(crate) use nia_biaz::end_z_soften_and_nia_biaz;
 pub(crate) use nia_biaz::ia_words;
 pub(crate) use normalize_apostrophes::normalize_apostrophes;
 pub(crate) use regex_replace_all_with::regex_replace_all_with;

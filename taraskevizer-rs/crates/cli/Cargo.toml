@@ -1,6 +1,6 @@
 [package]
 name = "tarask"
-version = "11.1.0"
+version = "11.1.1"
 edition = "2021"
 rust-version = "1.100"
 description = "CLI for taraskevizer — Belarusian orthography converter"

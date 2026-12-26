@@ -64,10 +64,14 @@ list; only the middle step differs.
 
 ### Mode step
 
-- `tarask`: `step_taraskevize` runs the word list, then `soften`, then
-  `end_z_soften_and_nia_biaz`.
-- `phonetic`: `step_phonetize`, then `step_iotacize_ji`.
+- `tarask`: `step_taraskevize` runs `ia_words`, then the word list, then
+  `soften`.
+- `phonetic`: `step_phonetize` runs `ia_words`, then `soften`, then the
+  phonetic dictionary; `step_iotacize_ji` follows.
 - `alphabetic`: skips this section entirely.
+
+`ia_words` converts before a one-syllable non-preposition word directly;
+longer words use explicit acute marks or the embedded GrammarDB stress set.
 
 ### Shared finish
 
@@ -139,18 +143,18 @@ written by `gen_dict_json`.
 
 `text/` holds the algorithms the steps call. The important ones:
 
-| Concern                  | Modules                                                        |
-| ------------------------ | -------------------------------------------------------------- |
-| Alphabet conversion      | `apply_abc.rs`, `convert_latin.rs`, `convert_arabic.rs`        |
-| Assimilative softness    | `soften.rs`                                                    |
-| `не`/`без` and final `з` | `nia_biaz.rs`, `dict/grammardb.rs`                             |
-| Stress data (GrammarDB)  | `dict/data/first_stressed.txt`, `tools/gen_grammardb_data.py`  |
-| `і`/`й` and iotacization | `replace_i_by_j.rs`, `iotacize_ji.rs`                          |
-| Apostrophes              | `normalize_apostrophes.rs`, `replace_g_apostrophe.rs`          |
-| `ґ`/`г`                  | `replace_g.rs`                                                 |
-| Punctuation spacing      | `space_out_punct_sym_digits.rs`, `unspace_punct_sym_digits.rs` |
-| Diff highlighting        | `highlight_diff.rs`                                            |
-| Parallel chunking        | `split_into_chunks.rs`                                         |
+| Concern                               | Modules                                                        |
+| ------------------------------------- | -------------------------------------------------------------- |
+| Alphabet conversion                   | `apply_abc.rs`, `convert_latin.rs`, `convert_arabic.rs`        |
+| Assimilative softness                 | `soften.rs`                                                    |
+| `не`/`без`/`безь` → `ня`/`бяз`/`бязь` | `nia_biaz.rs`, `dict/grammardb.rs`                             |
+| Stress data (GrammarDB)               | `dict/data/first_stressed.txt`, `tools/gen_grammardb_data.py`  |
+| `і`/`й` and iotacization              | `replace_i_by_j.rs`, `iotacize_ji.rs`                          |
+| Apostrophes                           | `normalize_apostrophes.rs`, `replace_g_apostrophe.rs`          |
+| `ґ`/`г`                               | `replace_g.rs`                                                 |
+| Punctuation spacing                   | `space_out_punct_sym_digits.rs`, `unspace_punct_sym_digits.rs` |
+| Diff highlighting                     | `highlight_diff.rs`                                            |
+| Parallel chunking                     | `split_into_chunks.rs`                                         |
 
 Most modules carry their own unit tests next to the code. `fancy_test.rs`
 and `test_oracle.rs` are test-only helpers: they re-implement the old
